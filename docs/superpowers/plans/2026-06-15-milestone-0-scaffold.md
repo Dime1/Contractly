@@ -6,7 +6,7 @@
 
 **Architecture:** A Next.js App Router monolith scaffolded into `/Users/dimeji/docs/Contractly` (the current working directory). Prisma connects to Supabase Postgres via a pooled connection string (for runtime) and a direct URL (for `prisma migrate`). The Supabase JS client is installed and stubbed here; full auth wiring happens in Milestone 1. All secrets live in `.env.local` (Next.js) and `.env` (Prisma CLI), both gitignored.
 
-**Tech Stack:** Next.js 15 (App Router), TypeScript strict, Tailwind CSS, Prisma 6, @supabase/supabase-js, @supabase/ssr, Jest, @testing-library/jest-dom
+**Tech Stack:** Next.js 16 (App Router), TypeScript strict, Tailwind CSS, Prisma 6, @supabase/supabase-js, @supabase/ssr, Jest, @testing-library/jest-dom
 
 ---
 
@@ -81,7 +81,7 @@ Open http://localhost:3000. You should see the default Next.js welcome page. Sto
 
 ```bash
 git add -A
-git commit -m "feat: initial Next.js 15 scaffold (TypeScript, Tailwind, App Router)"
+git commit -m "feat: initial Next.js 16 scaffold (TypeScript, Tailwind, App Router)"
 ```
 
 ---
