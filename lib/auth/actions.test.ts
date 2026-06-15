@@ -1,34 +1,29 @@
 import { logIn, signUp, logOut } from './actions'
+import { createSupabaseServerClient } from './session'
+import { prisma } from '@/lib/db/client'
 
-const mockSignUp = jest.fn()
-const mockSignIn = jest.fn()
-const mockSignOut = jest.fn()
-const mockWorkspaceCreate = jest.fn()
-
-jest.mock('./session', () => ({
-  createSupabaseServerClient: jest.fn().mockResolvedValue({
-    auth: {
-      signUp: mockSignUp,
-      signInWithPassword: mockSignIn,
-      signOut: mockSignOut,
-    },
-  }),
-}))
-
+jest.mock('./session')
 jest.mock('@/lib/db/client', () => ({
   prisma: {
-    workspace: { create: mockWorkspaceCreate },
+    workspace: { create: jest.fn() },
   },
 }))
-
-// next/navigation redirect throws — catch it
 jest.mock('next/navigation', () => ({
   redirect: jest.fn().mockImplementation((url: string) => {
     throw new Error(`REDIRECT:${url}`)
   }),
 }))
-
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }))
+
+const mockAuth = {
+  signUp: jest.fn(),
+  signInWithPassword: jest.fn(),
+  signOut: jest.fn(),
+}
+
+beforeEach(() => {
+  jest.mocked(createSupabaseServerClient).mockResolvedValue({ auth: mockAuth } as any)
+})
 
 function makeFormData(fields: Record<string, string>): FormData {
   const fd = new FormData()
@@ -38,13 +33,13 @@ function makeFormData(fields: Record<string, string>): FormData {
 
 describe('logIn', () => {
   it('returns error when credentials are wrong', async () => {
-    mockSignIn.mockResolvedValue({ error: { message: 'Invalid login credentials' } })
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: 'Invalid login credentials' } })
     const result = await logIn(null, makeFormData({ email: 'a@b.com', password: 'wrong' }))
     expect(result).toEqual({ error: 'Invalid login credentials' })
   })
 
   it('redirects to /dashboard on success', async () => {
-    mockSignIn.mockResolvedValue({ error: null })
+    mockAuth.signInWithPassword.mockResolvedValue({ error: null })
     await expect(
       logIn(null, makeFormData({ email: 'a@b.com', password: 'correct' }))
     ).rejects.toThrow('REDIRECT:/dashboard')
@@ -53,18 +48,18 @@ describe('logIn', () => {
 
 describe('signUp', () => {
   it('returns error when email already in use', async () => {
-    mockSignUp.mockResolvedValue({ data: { user: null }, error: { message: 'User already registered' } })
+    mockAuth.signUp.mockResolvedValue({ data: { user: null }, error: { message: 'User already registered' } })
     const result = await signUp(null, makeFormData({ email: 'taken@b.com', password: 'pw123456' }))
     expect(result).toEqual({ error: 'User already registered' })
   })
 
   it('creates workspace and member then redirects on success', async () => {
-    mockSignUp.mockResolvedValue({ data: { user: { id: 'uid-1', email: 'new@b.com' } }, error: null })
-    mockWorkspaceCreate.mockResolvedValue({ id: 'ws-1' })
+    mockAuth.signUp.mockResolvedValue({ data: { user: { id: 'uid-1', email: 'new@b.com' } }, error: null })
+    jest.mocked(prisma.workspace.create).mockResolvedValue({ id: 'ws-1' } as any)
     await expect(
       signUp(null, makeFormData({ email: 'new@b.com', password: 'pw123456' }))
     ).rejects.toThrow('REDIRECT:/dashboard')
-    expect(mockWorkspaceCreate).toHaveBeenCalledWith({
+    expect(prisma.workspace.create).toHaveBeenCalledWith({
       data: {
         name: "new@b.com's workspace",
         members: {
@@ -77,8 +72,8 @@ describe('signUp', () => {
 
 describe('logOut', () => {
   it('signs out and redirects to /login', async () => {
-    mockSignOut.mockResolvedValue({})
+    mockAuth.signOut.mockResolvedValue({})
     await expect(logOut()).rejects.toThrow('REDIRECT:/login')
-    expect(mockSignOut).toHaveBeenCalled()
+    expect(mockAuth.signOut).toHaveBeenCalled()
   })
 })

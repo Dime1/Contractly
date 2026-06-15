@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { createSupabaseServerClient } from './session'
+import { prisma } from '@/lib/db/client'
 
 type ActionState = { error: string } | null
 
@@ -12,7 +14,6 @@ export async function logIn(
   const email = formData.get('email') as string
   const password = formData.get('password') as string
 
-  const { createSupabaseServerClient } = await import('./session')
   const supabase = await createSupabaseServerClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
 
@@ -29,14 +30,12 @@ export async function signUp(
   const email = formData.get('email') as string
   const password = formData.get('password') as string
 
-  const { createSupabaseServerClient } = await import('./session')
   const supabase = await createSupabaseServerClient()
   const { data, error } = await supabase.auth.signUp({ email, password })
 
   if (error) return { error: error.message }
   if (!data.user) return { error: 'Signup failed — please try again.' }
 
-  const { prisma } = await import('@/lib/db/client')
   await prisma.workspace.create({
     data: {
       name: `${email}'s workspace`,
@@ -50,7 +49,6 @@ export async function signUp(
 }
 
 export async function logOut(): Promise<never> {
-  const { createSupabaseServerClient } = await import('./session')
   const supabase = await createSupabaseServerClient()
   await supabase.auth.signOut()
   redirect('/login')
