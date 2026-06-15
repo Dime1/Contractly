@@ -12,6 +12,9 @@ const config: Config = {
     'lib/**/*.{ts,tsx}',
     '!**/*.d.ts',
   ],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/$1',
+  },
 }
 
 export default createJestConfig(config)
