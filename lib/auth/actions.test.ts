@@ -22,7 +22,9 @@ const mockAuth = {
 }
 
 beforeEach(() => {
-  jest.mocked(createSupabaseServerClient).mockResolvedValue({ auth: mockAuth } as any)
+  jest.mocked(createSupabaseServerClient).mockResolvedValue(
+    { auth: mockAuth } as unknown as Awaited<ReturnType<typeof createSupabaseServerClient>>
+  )
 })
 
 function makeFormData(fields: Record<string, string>): FormData {
@@ -55,7 +57,11 @@ describe('signUp', () => {
 
   it('creates workspace and member then redirects on success', async () => {
     mockAuth.signUp.mockResolvedValue({ data: { user: { id: 'uid-1', email: 'new@b.com' } }, error: null })
-    jest.mocked(prisma.workspace.create).mockResolvedValue({ id: 'ws-1' } as any)
+    jest.mocked(prisma.workspace.create).mockResolvedValue({
+      id: 'ws-1',
+      name: "new@b.com's workspace",
+      createdAt: new Date(),
+    })
     await expect(
       signUp(null, makeFormData({ email: 'new@b.com', password: 'pw123456' }))
     ).rejects.toThrow('REDIRECT:/dashboard')
