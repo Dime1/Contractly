@@ -1,0 +1,84 @@
+import { logIn, signUp, logOut } from './actions'
+
+const mockSignUp = jest.fn()
+const mockSignIn = jest.fn()
+const mockSignOut = jest.fn()
+const mockWorkspaceCreate = jest.fn()
+
+jest.mock('./session', () => ({
+  createSupabaseServerClient: jest.fn().mockResolvedValue({
+    auth: {
+      signUp: mockSignUp,
+      signInWithPassword: mockSignIn,
+      signOut: mockSignOut,
+    },
+  }),
+}))
+
+jest.mock('@/lib/db/client', () => ({
+  prisma: {
+    workspace: { create: mockWorkspaceCreate },
+  },
+}))
+
+// next/navigation redirect throws — catch it
+jest.mock('next/navigation', () => ({
+  redirect: jest.fn().mockImplementation((url: string) => {
+    throw new Error(`REDIRECT:${url}`)
+  }),
+}))
+
+jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }))
+
+function makeFormData(fields: Record<string, string>): FormData {
+  const fd = new FormData()
+  Object.entries(fields).forEach(([k, v]) => fd.set(k, v))
+  return fd
+}
+
+describe('logIn', () => {
+  it('returns error when credentials are wrong', async () => {
+    mockSignIn.mockResolvedValue({ error: { message: 'Invalid login credentials' } })
+    const result = await logIn(null, makeFormData({ email: 'a@b.com', password: 'wrong' }))
+    expect(result).toEqual({ error: 'Invalid login credentials' })
+  })
+
+  it('redirects to /dashboard on success', async () => {
+    mockSignIn.mockResolvedValue({ error: null })
+    await expect(
+      logIn(null, makeFormData({ email: 'a@b.com', password: 'correct' }))
+    ).rejects.toThrow('REDIRECT:/dashboard')
+  })
+})
+
+describe('signUp', () => {
+  it('returns error when email already in use', async () => {
+    mockSignUp.mockResolvedValue({ data: { user: null }, error: { message: 'User already registered' } })
+    const result = await signUp(null, makeFormData({ email: 'taken@b.com', password: 'pw123456' }))
+    expect(result).toEqual({ error: 'User already registered' })
+  })
+
+  it('creates workspace and member then redirects on success', async () => {
+    mockSignUp.mockResolvedValue({ data: { user: { id: 'uid-1', email: 'new@b.com' } }, error: null })
+    mockWorkspaceCreate.mockResolvedValue({ id: 'ws-1' })
+    await expect(
+      signUp(null, makeFormData({ email: 'new@b.com', password: 'pw123456' }))
+    ).rejects.toThrow('REDIRECT:/dashboard')
+    expect(mockWorkspaceCreate).toHaveBeenCalledWith({
+      data: {
+        name: "new@b.com's workspace",
+        members: {
+          create: { userId: 'uid-1', role: 'member' },
+        },
+      },
+    })
+  })
+})
+
+describe('logOut', () => {
+  it('signs out and redirects to /login', async () => {
+    mockSignOut.mockResolvedValue({})
+    await expect(logOut()).rejects.toThrow('REDIRECT:/login')
+    expect(mockSignOut).toHaveBeenCalled()
+  })
+})

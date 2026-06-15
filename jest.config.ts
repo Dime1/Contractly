@@ -16,6 +16,12 @@ const config: Config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
+  // Use babel-jest so that jest.mock hoisting works correctly with
+  // `const mock*` variables (SWC does not reorder these declarations).
+  // Key must match exactly what next/jest uses to override SWC transform.
+  transform: {
+    '^.+\\.(js|jsx|ts|tsx|mjs)$': ['babel-jest', { configFile: './babel.config.js' }],
+  },
 }
 
 export default createJestConfig(config)
