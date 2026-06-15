@@ -7,6 +7,7 @@ jest.mock('@/lib/auth/session')
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn() },
+    counterparty: { create: jest.fn() },
     contract: { create: jest.fn() },
   },
 }))
@@ -88,24 +89,34 @@ describe('createContract', () => {
   it('creates contract with counterparty and status event then redirects', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
+    jest.mocked(prisma.counterparty.create).mockResolvedValue({
+      id: 'cp-1',
+      workspaceId: 'ws-1',
+      name: 'Acme Ltd',
+      role: 'VENDOR' as CounterpartyRole,
+      contactInfo: null,
+    })
     jest.mocked(prisma.contract.create).mockResolvedValue(mockContract)
 
     await expect(
       createContract(null, makeFormData(validFormData))
     ).rejects.toThrow('REDIRECT:/contracts/ct-1')
 
+    expect(prisma.counterparty.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        workspaceId: 'ws-1',
+        name: 'Acme Ltd',
+        role: 'VENDOR',
+        contactInfo: null,
+      }),
+    })
+
     expect(prisma.contract.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         workspaceId: 'ws-1',
         title: 'Vendor Agreement',
         category: 'VENDOR_SUPPLIER',
-        counterparty: {
-          create: expect.objectContaining({
-            workspaceId: 'ws-1',
-            name: 'Acme Ltd',
-            role: 'VENDOR',
-          }),
-        },
+        counterpartyId: 'cp-1',
         renewalType: 'MANUAL',
         noticePeriodDays: 30,
         contractValueKobo: 50000000,
@@ -124,6 +135,13 @@ describe('createContract', () => {
   it('converts contract value from NGN to kobo', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
+    jest.mocked(prisma.counterparty.create).mockResolvedValue({
+      id: 'cp-1',
+      workspaceId: 'ws-1',
+      name: 'Acme Ltd',
+      role: 'VENDOR' as CounterpartyRole,
+      contactInfo: null,
+    })
     jest.mocked(prisma.contract.create).mockResolvedValue(mockContract)
 
     await expect(
@@ -140,7 +158,7 @@ describe('createContract', () => {
   it('returns error when Prisma throws', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
-    jest.mocked(prisma.contract.create).mockRejectedValue(new Error('DB error'))
+    jest.mocked(prisma.counterparty.create).mockRejectedValue(new Error('DB error'))
 
     const result = await createContract(null, makeFormData(validFormData))
     expect(result).toEqual({ error: 'Failed to create contract. Please try again.' })
