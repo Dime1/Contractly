@@ -41,21 +41,19 @@ export async function createContract(
 
   let contractId: string
   try {
-    const counterparty = await prisma.counterparty.create({
-      data: {
-        workspaceId: member.workspaceId,
-        name: counterpartyName,
-        role: counterpartyRole,
-        contactInfo: counterpartyContact || null,
-      },
-    })
-
     const contract = await prisma.contract.create({
       data: {
         workspaceId: member.workspaceId,
         title,
         category,
-        counterpartyId: counterparty.id,
+        counterparty: {
+          create: {
+            workspaceId: member.workspaceId,
+            name: counterpartyName,
+            role: counterpartyRole,
+            contactInfo: counterpartyContact || null,
+          },
+        },
         renewalType,
         effectiveDate: new Date(effectiveDateStr),
         endDate: endDateStr ? new Date(endDateStr) : null,
