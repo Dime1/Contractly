@@ -9,24 +9,127 @@ datasource db {
 }
 
 model Workspace {
-  id        String            @id @default(cuid())
-  name      String
-  createdAt DateTime          @default(now()) @map("created_at")
-  members   WorkspaceMember[]
+  id             String            @id @default(cuid())
+  name           String
+  createdAt      DateTime          @default(now()) @map("created_at")
+  members        WorkspaceMember[]
+  contracts      Contract[]
+  counterparties Counterparty[]
 
   @@map("workspaces")
 }
 
 model WorkspaceMember {
-  id          String    @id @default(cuid())
-  workspaceId String    @map("workspace_id")
-  userId      String    @map("user_id")
-  role        String    @default("member")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  id          String     @id @default(cuid())
+  workspaceId String     @map("workspace_id")
+  userId      String     @map("user_id")
+  role        String     @default("member")
+  createdAt   DateTime   @default(now()) @map("created_at")
 
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ownedContracts Contract[]
 
   @@unique([workspaceId, userId])
   @@index([userId])
   @@map("workspace_members")
+}
+
+enum ContractStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  ACTIVE
+  INACTIVE_EXPIRED
+  INACTIVE_TERMINATED
+  INACTIVE_SUPERSEDED
+  ARCHIVED
+}
+
+enum ContractCategory {
+  VENDOR_SUPPLIER
+  CLIENT_CUSTOMER
+  DISTRIBUTION_RESELLER
+  LOAN_FINANCING
+  EMPLOYMENT
+  CONTRACTOR_FREELANCER
+  NDA
+  TERMINATION_SETTLEMENT
+  LEASE_TENANCY
+  PARTNERSHIP_JV
+  SHAREHOLDER_GOVERNANCE
+  OTHER
+}
+
+enum RenewalType {
+  MANUAL
+  AUTO_EVERGREEN
+  FIXED_TERM
+  ONE_TIME
+}
+
+enum CounterpartyRole {
+  CLIENT
+  VENDOR
+  EMPLOYEE
+  CONTRACTOR
+  LANDLORD
+  PARTNER
+  OTHER
+}
+
+model Counterparty {
+  id          String           @id @default(cuid())
+  workspaceId String           @map("workspace_id")
+  name        String
+  contactInfo String?          @map("contact_info")
+  role        CounterpartyRole
+
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contracts   Contract[]
+
+  @@index([workspaceId])
+  @@map("counterparties")
+}
+
+model Contract {
+  id                String           @id @default(cuid())
+  workspaceId       String           @map("workspace_id")
+  title             String
+  category          ContractCategory
+  counterpartyId    String           @map("counterparty_id")
+  status            ContractStatus   @default(DRAFT)
+  effectiveDate     DateTime         @map("effective_date")
+  endDate           DateTime?        @map("end_date")
+  termLengthMonths  Int?             @map("term_length_months")
+  renewalType       RenewalType      @map("renewal_type")
+  noticePeriodDays  Int              @default(30) @map("notice_period_days")
+  contractValueKobo Int?             @map("contract_value_kobo")
+  fileUrl           String?          @map("file_url")
+  ownerId           String           @map("owner_id")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  counterparty Counterparty    @relation(fields: [counterpartyId], references: [id])
+  owner        WorkspaceMember @relation(fields: [ownerId], references: [id])
+  statusEvents StatusEvent[]
+
+  @@index([workspaceId])
+  @@index([status])
+  @@map("contracts")
+}
+
+model StatusEvent {
+  id                String          @id @default(cuid())
+  contractId        String          @map("contract_id")
+  fromStatus        ContractStatus? @map("from_status")
+  toStatus          ContractStatus  @map("to_status")
+  triggeredBy       String          @map("triggered_by")
+  triggeredByUserId String?         @map("triggered_by_user_id")
+  note              String?
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  contract          Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@map("status_events")
 }
