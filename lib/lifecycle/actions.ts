@@ -1,0 +1,55 @@
+'use server'
+
+import { createSupabaseServerClient } from '@/lib/auth/session'
+import { prisma } from '@/lib/db/client'
+import { canTransition } from '@/lib/lifecycle/state-machine'
+import type { ContractStatus } from '@prisma/client'
+
+type TransitionState = { error: string } | null
+
+export async function applyStatusTransition(
+  contractId: string,
+  toStatus: ContractStatus,
+  note?: string
+): Promise<TransitionState> {
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated.' }
+
+  const member = await prisma.workspaceMember.findFirst({
+    where: { userId: user.id },
+  })
+  if (!member) return { error: 'Workspace not found.' }
+
+  const contract = await prisma.contract.findFirst({
+    where: { id: contractId, workspaceId: member.workspaceId },
+    select: { id: true, status: true },
+  })
+  if (!contract) return { error: 'Contract not found.' }
+
+  if (!canTransition(contract.status, toStatus)) {
+    return { error: `Cannot transition from ${contract.status} to ${toStatus}.` }
+  }
+
+  try {
+    await prisma.$transaction([
+      prisma.contract.update({
+        where: { id: contractId },
+        data: { status: toStatus },
+      }),
+      prisma.statusEvent.create({
+        data: {
+          contractId,
+          fromStatus: contract.status,
+          toStatus,
+          triggeredBy: 'user',
+          triggeredByUserId: user.id,
+          note: note ?? null,
+        },
+      }),
+    ])
+    return null
+  } catch {
+    return { error: 'Failed to update contract status. Please try again.' }
+  }
+}
