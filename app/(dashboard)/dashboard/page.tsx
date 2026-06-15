@@ -1,18 +1,15 @@
-import { createSupabaseServerClient } from '@/lib/auth/session'
+'use client'
 
-export default async function DashboardPage() {
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+import { useRouter } from 'next/navigation'
+import { Dashboard } from '@/components/dashboard'
+
+export default function DashboardPage() {
+  const router = useRouter()
 
   return (
-    <div>
-      <h1 className="text-xl font-semibold text-gray-900 mb-2">Dashboard</h1>
-      <p className="text-sm text-gray-500">
-        Welcome{user?.email ? `, ${user.email}` : ''}. Your contract repository is
-        empty — add your first contract to get started.
-      </p>
-    </div>
+    <Dashboard
+      onViewContract={(id) => router.push(`/contracts/${id}`)}
+      onNavigate={(view) => router.push(`/${view}`)}
+    />
   )
 }
