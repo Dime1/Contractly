@@ -16,6 +16,7 @@ export async function applyStatusTransition(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated.' }
 
+  // TODO: support multi-workspace users by threading workspaceId through session context
   const member = await prisma.workspaceMember.findFirst({
     where: { userId: user.id },
   })

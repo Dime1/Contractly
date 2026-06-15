@@ -53,7 +53,7 @@ describe('applyStatusTransition', () => {
   it('returns error when transition is invalid', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
-    jest.mocked(prisma.contract.findFirst).mockResolvedValue({ id: 'ct-1', status: 'ARCHIVED' as ContractStatus })
+    jest.mocked(prisma.contract.findFirst).mockResolvedValue({ id: 'ct-1', status: 'ARCHIVED' as ContractStatus } as never)
     const result = await applyStatusTransition('ct-1', 'ACTIVE')
     expect(result).toEqual({ error: 'Cannot transition from ARCHIVED to ACTIVE.' })
   })
@@ -61,7 +61,7 @@ describe('applyStatusTransition', () => {
   it('updates contract status and creates StatusEvent on success', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
-    jest.mocked(prisma.contract.findFirst).mockResolvedValue(mockContract)
+    jest.mocked(prisma.contract.findFirst).mockResolvedValue(mockContract as never)
     jest.mocked(prisma.contract.update).mockResolvedValue({ ...mockContract, status: 'ACTIVE' as ContractStatus } as never)
     jest.mocked(prisma.statusEvent.create).mockResolvedValue({} as never)
 
@@ -87,7 +87,7 @@ describe('applyStatusTransition', () => {
   it('passes note to StatusEvent for INACTIVE_TERMINATED', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
-    jest.mocked(prisma.contract.findFirst).mockResolvedValue({ id: 'ct-1', status: 'ACTIVE' as ContractStatus })
+    jest.mocked(prisma.contract.findFirst).mockResolvedValue({ id: 'ct-1', status: 'ACTIVE' as ContractStatus } as never)
     jest.mocked(prisma.contract.update).mockResolvedValue({} as never)
     jest.mocked(prisma.statusEvent.create).mockResolvedValue({} as never)
 
@@ -103,7 +103,7 @@ describe('applyStatusTransition', () => {
   it('returns error when Prisma throws', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
-    jest.mocked(prisma.contract.findFirst).mockResolvedValue(mockContract)
+    jest.mocked(prisma.contract.findFirst).mockResolvedValue(mockContract as never)
     jest.mocked(prisma.$transaction).mockRejectedValue(new Error('DB error'))
 
     const result = await applyStatusTransition('ct-1', 'ACTIVE')
