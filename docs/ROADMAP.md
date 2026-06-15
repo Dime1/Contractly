@@ -130,6 +130,42 @@ reminder email — without you intervening.
 
 ---
 
+## Milestone 7b — Basic E2E smoke test
+
+Up to this point, verification has been manual (per-milestone walkthroughs).
+That's fine while the app is small and changing daily, but the core loop is
+now stable enough to be worth locking down with an automated check —
+particularly the cron/reminder path (Milestone 5), which is the hardest thing
+to manually re-verify ("wait a day and check email" doesn't fit a dev loop).
+
+- Set up Playwright
+- Write one smoke test covering the core loop end-to-end:
+  1. Sign up a new user (use a throwaway/test email)
+  2. Create a contract via the form (set an end date inside the "Expiring
+     Soon" window from `lib/lifecycle/reminders.ts`)
+  3. Confirm it appears in the contract list and detail page
+  4. Change its status (e.g. Draft → Active) and confirm the `StatusEvent`
+     history reflects it
+  5. Confirm the dashboard's "Needs Attention" panel includes the contract
+- Add a way to manually trigger `/api/cron/reminders` with a fixed/mocked
+  "today" date (e.g. a query param or env var only enabled outside
+  production), so the reminder logic can be exercised in the test without
+  waiting on real time or real cron
+- Add `npm run test:e2e` to `package.json` and document it in `CLAUDE.md`'s
+  Commands section
+
+**Verify:** `npm run test:e2e` runs the full smoke test against a local dev
+server and passes. Intentionally break one step (e.g. an invalid status
+transition) and confirm the test fails — a passing test that can't fail
+isn't testing anything.
+
+**Note:** this is a single smoke test, not a comprehensive E2E suite.
+Expanding coverage (multi-workspace isolation, file upload, edge cases in
+reminder thresholds) is a "when it hurts" addition post-MVP, not a blocker
+here.
+
+---
+
 ## After MVP-1: what comes next
 
 Once MVP-1 is validated (real users, or at least a convincing demo), the next

@@ -86,7 +86,8 @@ See `docs/ARCHITECTURE.md` for the full layout. Key rules:
 - `npm run dev` — start dev server
 - `npm run build` — production build
 - `npm run lint` — lint
-- `npm run test` — run tests
+- `npm run test` — run unit tests
+- `npm run test:e2e` — run Playwright E2E smoke test (added in Milestone 7b)
 - `npx prisma migrate dev` — run migrations locally
 - `npx prisma studio` — inspect DB
 
