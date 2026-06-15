@@ -69,7 +69,7 @@ export function TeamSettings() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveSection(item.id as any)}
+                onClick={() => setActiveSection(item.id as 'team' | 'roles' | 'workflow' | 'notifications')}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
                   activeSection === item.id ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'
                 }`}

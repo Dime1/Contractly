@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Figma export source (legacy, not part of Next.js app):
+    "src/**",
   ]),
 ]);
 

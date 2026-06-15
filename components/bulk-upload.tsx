@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { Upload, File, X, CheckCircle, AlertCircle, Edit2, ChevronDown, ArrowRight, Loader } from 'lucide-react';
+import { Upload, File as FileIcon, X, CheckCircle, AlertCircle, Edit2, ChevronDown, ArrowRight, Loader } from 'lucide-react';
 
 interface ExtractedField {
   label: string;
@@ -208,7 +208,7 @@ export function BulkUpload() {
             {/* File header */}
             <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
               <div className="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center flex-shrink-0">
-                <File className="w-4.5 h-4.5 text-indigo-500" style={{ width: '18px', height: '18px' }} />
+                <FileIcon className="w-4.5 h-4.5 text-indigo-500" style={{ width: '18px', height: '18px' }} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
