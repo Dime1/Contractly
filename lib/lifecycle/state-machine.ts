@@ -15,5 +15,5 @@ export function canTransition(from: ContractStatus, to: ContractStatus): boolean
 }
 
 export function getValidTransitions(from: ContractStatus): ContractStatus[] {
-  return VALID_TRANSITIONS[from]
+  return [...VALID_TRANSITIONS[from]]
 }
