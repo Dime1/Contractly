@@ -14,14 +14,14 @@ describe('GET /api/health', () => {
     expect(body).toEqual({ status: 'ok' })
   })
 
-  it('returns 500 when DB throws', async () => {
+  it('returns 503 when DB throws', async () => {
     const { prisma } = jest.requireMock('@/lib/db/client')
     ;(prisma.$queryRaw as jest.Mock).mockRejectedValueOnce(
       new Error('Connection refused')
     )
     const response = await GET()
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(503)
     const body = await response.json()
-    expect(body).toEqual({ status: 'error', message: 'Connection refused' })
+    expect(body).toEqual({ status: 'error', message: 'database unavailable' })
   })
 })
