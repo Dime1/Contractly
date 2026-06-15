@@ -68,6 +68,13 @@ describe('signUp', () => {
       },
     })
   })
+
+  it('returns error when workspace creation fails', async () => {
+    mockAuth.signUp.mockResolvedValue({ data: { user: { id: 'uid-1', email: 'new@b.com' } }, error: null })
+    jest.mocked(prisma.workspace.create).mockRejectedValue(new Error('DB down'))
+    const result = await signUp(null, makeFormData({ email: 'new@b.com', password: 'pw123456' }))
+    expect(result).toEqual({ error: 'Account created but workspace setup failed — please contact support.' })
+  })
 })
 
 describe('logOut', () => {

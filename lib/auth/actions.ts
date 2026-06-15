@@ -36,14 +36,18 @@ export async function signUp(
   if (error) return { error: error.message }
   if (!data.user) return { error: 'Signup failed — please try again.' }
 
-  await prisma.workspace.create({
-    data: {
-      name: `${email}'s workspace`,
-      members: {
-        create: { userId: data.user.id, role: 'member' },
+  try {
+    await prisma.workspace.create({
+      data: {
+        name: `${email}'s workspace`,
+        members: {
+          create: { userId: data.user.id, role: 'member' },
+        },
       },
-    },
-  })
+    })
+  } catch {
+    return { error: 'Account created but workspace setup failed — please contact support.' }
+  }
 
   redirect('/dashboard')
 }
