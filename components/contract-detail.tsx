@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useActionState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, Download, RefreshCw, Calendar, User,
-  Clock, DollarSign, FileText, ArrowRight, ChevronRight
+  Clock, DollarSign, FileText, ArrowRight, ChevronRight, Upload
 } from 'lucide-react';
 import { StatusBadge } from '@/components/status-badge';
 import { ContractStatusPanel } from '@/components/contract-status-panel';
 import type { ContractDetailData } from '@/lib/contracts/queries';
 import type { ContractStatus as MockContractStatus } from '@/lib/mock-data';
+import { attachContractFile } from '@/lib/contracts/file-actions';
 
 interface ContractDetailProps {
   contract: ContractDetailData;
@@ -93,6 +94,13 @@ function formatDate(iso: string | null): string {
 export function ContractDetail({ contract }: ContractDetailProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [uploadState, uploadAction, uploadPending] = useActionState(attachContractFile, null)
+  const hasUploaded = useRef(false)
+
+  useEffect(() => {
+    if (!hasUploaded.current) { hasUploaded.current = true; return }
+    if (uploadState === null) router.refresh()
+  }, [uploadState])
 
   return (
     <div className="flex h-full">
@@ -202,12 +210,13 @@ export function ContractDetail({ contract }: ContractDetailProps) {
           )}
 
           {activeTab === 'document' && (
-            <div className="bg-white rounded-xl border border-gray-200 h-96 flex flex-col items-center justify-center gap-3">
+            <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col items-center justify-center gap-4 min-h-64">
               <div className="w-16 h-16 rounded-xl bg-indigo-50 flex items-center justify-center">
                 <FileText className="w-8 h-8 text-indigo-400" />
               </div>
               <p className="text-gray-700" style={{ fontSize: '14px', fontWeight: 600 }}>Contract Document</p>
-              {contract.fileUrl ? (
+
+              {contract.fileUrl && (
                 <a
                   href={contract.fileUrl}
                   target="_blank"
@@ -218,8 +227,36 @@ export function ContractDetail({ contract }: ContractDetailProps) {
                   <Download className="w-4 h-4" />
                   Download
                 </a>
-              ) : (
-                <p className="text-gray-400" style={{ fontSize: '13px' }}>No file attached yet</p>
+              )}
+
+              <form action={uploadAction} encType="multipart/form-data" className="flex flex-col items-center gap-2">
+                <input type="hidden" name="contract_id" value={contract.id} />
+                <label
+                  htmlFor="detail-file-input"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-dashed border-gray-300 text-gray-500 hover:border-blue-400 hover:text-blue-600 cursor-pointer transition-colors"
+                  style={{ fontSize: '13px' }}
+                >
+                  <Upload className="w-4 h-4" />
+                  {contract.fileUrl ? 'Replace document' : 'Upload document'}
+                </label>
+                <input
+                  id="detail-file-input"
+                  name="contract_file"
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  className="sr-only"
+                  onChange={(e) => e.target.form?.requestSubmit()}
+                />
+                {uploadPending && (
+                  <p className="text-blue-500" style={{ fontSize: '12px' }}>Uploading…</p>
+                )}
+                {uploadState?.error && (
+                  <p className="text-red-500" style={{ fontSize: '12px' }}>{uploadState.error}</p>
+                )}
+              </form>
+
+              {!contract.fileUrl && !uploadPending && (
+                <p className="text-gray-400" style={{ fontSize: '13px' }}>PDF, DOC, or DOCX — max 10 MB</p>
               )}
             </div>
           )}
