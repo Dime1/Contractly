@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { applyStatusTransition } from '@/lib/lifecycle/actions'
 import { getValidTransitions } from '@/lib/lifecycle/state-machine'
@@ -27,12 +27,6 @@ export function ContractStatusPanel({ contractId, currentStatus }: ContractStatu
   const [pendingTermination, setPendingTermination] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setPendingTermination(false)
-    setNote('')
-    setError(null)
-  }, [contractId])
 
   const validTransitions = getValidTransitions(currentStatus)
   if (validTransitions.length === 0) return null

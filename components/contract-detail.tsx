@@ -297,6 +297,7 @@ export function ContractDetail({ contract }: ContractDetailProps) {
         ))}
 
         <ContractStatusPanel
+          key={contract.id}
           contractId={contract.id}
           currentStatus={contract.status}
         />
