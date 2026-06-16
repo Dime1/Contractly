@@ -28,7 +28,7 @@ export async function getContractList(workspaceId: string): Promise<ContractList
     title: c.title,
     status: c.status,
     category: c.category,
-    counterpartyName: c.counterparty.name,
+    counterpartyName: c.counterparty?.name ?? '',
     contractValueKobo: c.contractValueKobo,
     endDate: c.endDate?.toISOString() ?? null,
     daysUntilExpiry: c.endDate

@@ -55,6 +55,15 @@ describe('getContractList', () => {
     expect(item.endDate).toBe(futureDate.toISOString())
   })
 
+  it('computes negative daysUntilExpiry for past endDate', async () => {
+    const pastDate = new Date(Date.now() - 30 * 86_400_000)
+    const contract = { ...baseContract, endDate: pastDate }
+    jest.mocked(prisma.contract.findMany).mockResolvedValue([contract] as never)
+    const [item] = await getContractList('ws-1')
+    expect(item.daysUntilExpiry).toBeLessThan(-28)
+    expect(item.daysUntilExpiry).toBeGreaterThan(-32)
+  })
+
   it('passes workspaceId to findMany where clause', async () => {
     jest.mocked(prisma.contract.findMany).mockResolvedValue([])
     await getContractList('ws-abc')
