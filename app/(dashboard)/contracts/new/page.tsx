@@ -53,7 +53,7 @@ export default function NewContractPage() {
         </Link>
       </div>
 
-      <form action={formAction} className="space-y-8">
+      <form action={formAction} encType="multipart/form-data" className="space-y-8">
         {state?.error && (
           <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
             {state.error}
@@ -217,6 +217,26 @@ export default function NewContractPage() {
               className={inputCls}
               placeholder="Email, phone, or address"
             />
+          </div>
+        </section>
+
+        {/* Document */}
+        <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">
+            Document (Optional)
+          </h2>
+          <div>
+            <label htmlFor="contract_file" className={labelCls}>
+              Attach contract document
+            </label>
+            <input
+              id="contract_file"
+              name="contract_file"
+              type="file"
+              accept=".pdf,.doc,.docx"
+              className="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            />
+            <p className="mt-1 text-xs text-gray-400">PDF, DOC, or DOCX — max 10 MB</p>
           </div>
         </section>
 

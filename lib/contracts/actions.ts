@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import type { ContractCategory, RenewalType, CounterpartyRole } from '@prisma/client'
+import { uploadContractFile } from '@/lib/storage/contract-files'
 
 type ActionState = { error: string } | null
 
@@ -18,10 +19,19 @@ export async function createContract(
 
   if (!user) return { error: 'Not authenticated.' }
 
-  const member = await prisma.workspaceMember.findFirst({
+  let member = await prisma.workspaceMember.findFirst({
     where: { userId: user.id },
   })
-  if (!member) return { error: 'Workspace not found.' }
+  if (!member) {
+    const workspace = await prisma.workspace.create({
+      data: {
+        name: `${user.email}'s workspace`,
+        members: { create: { userId: user.id, role: 'member' } },
+      },
+      include: { members: true },
+    })
+    member = workspace.members[0]
+  }
 
   const title = formData.get('title') as string
   const category = formData.get('category') as ContractCategory
@@ -75,6 +85,16 @@ export async function createContract(
       },
     })
     contractId = contract.id
+
+    const file = formData.get('contract_file') as File | null
+    if (file && file.size > 0 && file.size <= 10 * 1024 * 1024) {
+      try {
+        const fileUrl = await uploadContractFile(member.workspaceId, contractId, file)
+        await prisma.contract.update({ where: { id: contractId }, data: { fileUrl } })
+      } catch (e) {
+        console.error('[createContract] file upload failed, contract created without file:', e)
+      }
+    }
   } catch (e) {
     console.error('[createContract]', e)
     return { error: 'Failed to create contract. Please try again.' }
