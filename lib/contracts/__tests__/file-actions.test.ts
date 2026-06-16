@@ -7,7 +7,6 @@ jest.mock('@/lib/auth/session')
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn() },
-    workspace: { create: jest.fn() },
     contract: { findFirst: jest.fn(), update: jest.fn() },
   },
 }))
@@ -50,6 +49,15 @@ describe('attachContractFile', () => {
     expect(result).toEqual({ error: 'No file selected.' })
   })
 
+  it('returns error for disallowed file type', async () => {
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+    const fd = new FormData()
+    fd.set('contract_id', 'ct-1')
+    fd.set('contract_file', new File([new Uint8Array(1024)], 'malware.exe', { type: 'application/x-msdownload' }))
+    const result = await attachContractFile(null, fd)
+    expect(result).toEqual({ error: 'Only PDF or Word documents allowed.' })
+  })
+
   it('returns error when file exceeds 10MB', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
@@ -90,5 +98,23 @@ describe('attachContractFile', () => {
 
     const result = await attachContractFile(null, makeFormData())
     expect(result).toEqual({ error: 'Failed to upload file. Please try again.' })
+  })
+
+  it('returns error when contract_id is missing', async () => {
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+    const fd = new FormData()
+    fd.set('contract_file', new File([new Uint8Array(1024)], 'contract.pdf', { type: 'application/pdf' }))
+    const result = await attachContractFile(null, fd)
+    expect(result).toEqual({ error: 'Contract ID required.' })
+  })
+
+  it('calls contract findFirst with the member workspaceId for scoping', async () => {
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+    jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
+    jest.mocked(prisma.contract.findFirst).mockResolvedValue(null)
+    await attachContractFile(null, makeFormData())
+    expect(prisma.contract.findFirst).toHaveBeenCalledWith({
+      where: { id: 'ct-1', workspaceId: 'ws-1' },
+    })
   })
 })

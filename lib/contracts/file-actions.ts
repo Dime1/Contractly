@@ -14,11 +14,18 @@ export async function attachContractFile(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated.' }
 
-  const contractId = formData.get('contract_id') as string
+  const contractId = formData.get('contract_id')
+  if (typeof contractId !== 'string' || !contractId) return { error: 'Contract ID required.' }
   const file = formData.get('contract_file') as File | null
 
   if (!file || file.size === 0) return { error: 'No file selected.' }
   if (file.size > 10 * 1024 * 1024) return { error: 'File must be under 10MB.' }
+  const ALLOWED_TYPES = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ]
+  if (!ALLOWED_TYPES.includes(file.type)) return { error: 'Only PDF or Word documents allowed.' }
 
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
   if (!member) return { error: 'Workspace not found.' }
