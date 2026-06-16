@@ -3,6 +3,9 @@
 // We expose the send spy by storing it on the mock return value so we can
 // retrieve it via jest.requireMock() after the module is loaded.
 
+// Set required env var before module load so the in-function guard passes.
+process.env.RESEND_API_KEY = 'test-api-key'
+
 jest.mock('resend', () => {
   const mockSend = jest.fn()
   const mockResendInstance = { emails: { send: mockSend } }
@@ -61,5 +64,17 @@ describe('sendReminderEmail', () => {
     expect(mockSend).toHaveBeenCalledWith(
       expect.objectContaining({ subject: expect.stringContaining('notice deadline') })
     )
+  })
+
+  it('throws when Resend returns an error', async () => {
+    mockSend.mockResolvedValueOnce({ data: null, error: { message: 'Invalid API key' } })
+    await expect(sendReminderEmail(baseParams)).rejects.toThrow('Resend API error: Invalid API key')
+  })
+
+  it('escapes HTML in contractTitle', async () => {
+    await sendReminderEmail({ ...baseParams, contractTitle: '<script>alert(1)</script>' })
+    const call = mockSend.mock.calls[mockSend.mock.calls.length - 1][0]
+    expect(call.html).toContain('&lt;script&gt;')
+    expect(call.html).not.toContain('<script>')
   })
 })

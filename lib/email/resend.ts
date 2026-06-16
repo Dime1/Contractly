@@ -3,11 +3,22 @@ import type { ReminderType } from '@prisma/client'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
+const FROM_ADDRESS = 'Contractly <onboarding@resend.dev>'
+
 const LABELS: Record<ReminderType, string> = {
   DAYS_60: '60 days',
   DAYS_30: '30 days',
   DAYS_7: '7 days',
   NOTICE_PERIOD: 'your notice deadline',
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
 }
 
 export type SendReminderEmailParams = {
@@ -20,17 +31,32 @@ export type SendReminderEmailParams = {
 }
 
 export async function sendReminderEmail(params: SendReminderEmailParams): Promise<void> {
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error('RESEND_API_KEY environment variable is required')
+  }
+
   const label = LABELS[params.reminderType]
-  await resend.emails.send({
-    from: 'Contractly <onboarding@resend.dev>',
+  const title = escapeHtml(params.contractTitle)
+  const counterparty = escapeHtml(params.counterpartyName)
+  const url =
+    params.contractUrl.startsWith('https://') || params.contractUrl.startsWith('http://')
+      ? params.contractUrl
+      : '#'
+
+  const { error } = await resend.emails.send({
+    from: FROM_ADDRESS,
     to: params.to,
     subject: `Action required: "${params.contractTitle}" expires in ${label}`,
     html: `
       <p>Hi,</p>
-      <p>Your contract <strong>${params.contractTitle}</strong> with ${params.counterpartyName}
+      <p>Your contract <strong>${title}</strong> with ${counterparty}
       expires in <strong>${label}</strong> (${params.daysUntilExpiry} days).</p>
-      <p><a href="${params.contractUrl}">View contract →</a></p>
+      <p><a href="${url}">View contract →</a></p>
       <p>— Contractly</p>
     `,
   })
+
+  if (error) {
+    throw new Error(`Resend API error: ${error.message}`)
+  }
 }
