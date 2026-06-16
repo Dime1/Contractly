@@ -1,15 +1,18 @@
-'use client'
+import { notFound } from 'next/navigation'
+import { createSupabaseServerClient } from '@/lib/auth/session'
+import { prisma } from '@/lib/db/client'
+import { getContractList } from '@/lib/contracts/list-query'
+import { ContractRepositoryClient } from '@/components/contract-repository-client'
 
-import { useRouter } from 'next/navigation'
-import { ContractRepository } from '@/components/contract-repository'
+export default async function ContractsPage() {
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) notFound()
 
-export default function ContractsPage() {
-  const router = useRouter()
+  const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
+  if (!member) notFound()
 
-  return (
-    <ContractRepository
-      onViewContract={(id) => router.push(`/contracts/${id}`)}
-      onNewContract={() => router.push('/contracts/new')}
-    />
-  )
+  const contracts = await getContractList(member.workspaceId)
+
+  return <ContractRepositoryClient contracts={contracts} />
 }
