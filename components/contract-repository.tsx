@@ -325,6 +325,7 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
                   </span>
                 </td>
                 <td className="px-4 py-3.5">
+                  {/* StatusBadge accepts mock ContractStatus strings; toDisplayStatus mapping is exhaustive */}
                   <StatusBadge status={toDisplayStatus(contract.status, contract.daysUntilExpiry) as any} size="sm" />
                 </td>
                 <td className="px-4 py-3.5">
