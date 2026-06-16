@@ -144,7 +144,7 @@ export function Dashboard({ data, onViewContract, onNavigate }: DashboardProps) 
       </div>
 
       {/* Action Items */}
-      <div className="bg-white rounded-xl border border-gray-200" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+      <div data-testid="priority-actions" className="bg-white rounded-xl border border-gray-200" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <h3 className="text-gray-900" style={{ fontSize: '14px', fontWeight: 600 }}>Priority Actions</h3>

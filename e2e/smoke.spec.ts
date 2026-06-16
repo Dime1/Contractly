@@ -31,17 +31,18 @@ test('smoke: signup → create contract → list → detail → status transitio
 
   // 3. Verify contract appears in list
   await page.goto('/contracts')
-  await expect(page.getByText(contractTitle)).toBeVisible()
+  await expect(page.locator('table').getByText(contractTitle)).toBeVisible()
 
   // 4. Navigate back to detail and check Status History tab
-  await page.getByText(contractTitle).click()
+  await page.locator('table').getByText(contractTitle).click()
   await page.waitForURL('**/contracts/**')
   await page.getByRole('button', { name: 'Status History' }).click()
   await expect(page.getByText('Created as Draft')).toBeVisible()
 
   // 5. Transition DRAFT → ACTIVE
   await page.getByRole('button', { name: 'Change status to Active' }).click()
-  await page.waitForLoadState('networkidle')
+  // Wait for router.refresh() to complete — button disappears once ACTIVE (no transition back to ACTIVE exists)
+  await expect(page.getByRole('button', { name: 'Change status to Active' })).not.toBeVisible()
 
   // 6. Verify timeline shows the transition (still on Status History tab after refresh)
   await page.getByRole('button', { name: 'Status History' }).click()
@@ -49,10 +50,11 @@ test('smoke: signup → create contract → list → detail → status transitio
 
   // 7. Dashboard Needs Attention — contract must now be ACTIVE with end_date 30 days out
   await page.goto('/dashboard')
-  await expect(page.getByText(contractTitle)).toBeVisible()
+  await expect(page.getByTestId('priority-actions').getByText(contractTitle)).toBeVisible()
 
   // 8. Cron endpoint
-  const cronSecret = process.env.CRON_SECRET ?? ''
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret) throw new Error('CRON_SECRET env var is required for smoke test')
   const res = await request.get('/api/cron/reminders', {
     headers: { Authorization: `Bearer ${cronSecret}` },
   })
