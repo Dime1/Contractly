@@ -66,6 +66,13 @@ enum RenewalType {
   ONE_TIME
 }
 
+enum ReminderType {
+  DAYS_60
+  DAYS_30
+  DAYS_7
+  NOTICE_PERIOD
+}
+
 enum CounterpartyRole {
   CLIENT
   VENDOR
@@ -112,6 +119,7 @@ model Contract {
   counterparty Counterparty    @relation(fields: [counterpartyId], references: [id])
   owner        WorkspaceMember @relation(fields: [ownerId], references: [id])
   statusEvents StatusEvent[]
+  reminders    Reminder[]
 
   @@index([workspaceId])
   @@index([status])
@@ -132,4 +140,17 @@ model StatusEvent {
 
   @@index([contractId])
   @@map("status_events")
+}
+
+model Reminder {
+  id           String       @id @default(cuid())
+  contractId   String       @map("contract_id")
+  reminderType ReminderType @map("reminder_type")
+  sentAt       DateTime     @default(now()) @map("sent_at")
+
+  contract     Contract     @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, reminderType])
+  @@index([contractId])
+  @@map("reminders")
 }
