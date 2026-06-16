@@ -47,6 +47,16 @@ const categoryLabels: Record<string, string> = {
   OTHER: 'Other',
 };
 
+const counterpartyRoleLabels: Record<string, string> = {
+  CLIENT: 'Client',
+  VENDOR: 'Vendor',
+  EMPLOYEE: 'Employee',
+  CONTRACTOR: 'Contractor',
+  LANDLORD: 'Landlord',
+  PARTNER: 'Partner',
+  OTHER: 'Other',
+};
+
 const prismaStatusLabels: Record<string, string> = {
   DRAFT: 'Draft',
   PENDING_SIGNATURE: 'Pending Signature',
@@ -179,7 +189,7 @@ export function ContractDetail({ contract }: ContractDetailProps) {
                     { label: 'Renewal Type', value: renewalTypeLabels[contract.renewalType] ?? contract.renewalType },
                     { label: 'Category', value: categoryLabels[contract.category] ?? contract.category },
                     { label: 'Counterparty', value: contract.counterparty.name },
-                    { label: 'Counterparty Role', value: contract.counterparty.role },
+                    { label: 'Counterparty Role', value: counterpartyRoleLabels[contract.counterparty.role] ?? contract.counterparty.role },
                   ].map(item => (
                     <div key={item.label} className="flex flex-col gap-0.5">
                       <span className="text-gray-400" style={{ fontSize: '11.5px', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{item.label}</span>
@@ -278,7 +288,7 @@ export function ContractDetail({ contract }: ContractDetailProps) {
           { label: 'Status', value: prismaStatusLabels[contract.status] ?? contract.status },
           { label: 'Value', value: formatKobo(contract.contractValueKobo) },
           { label: 'Renewal', value: renewalTypeLabels[contract.renewalType] ?? contract.renewalType },
-          { label: 'Notice Period', value: `${contract.noticePeriodDays}d` },
+          { label: 'Notice Period', value: contract.noticePeriodDays > 0 ? `${contract.noticePeriodDays}d` : 'N/A' },
         ].map(item => (
           <div key={item.label} className="flex items-center justify-between">
             <span className="text-gray-400" style={{ fontSize: '12px' }}>{item.label}</span>
