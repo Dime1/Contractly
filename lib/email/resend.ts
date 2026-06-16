@@ -10,7 +10,7 @@ const LABELS: Record<ReminderType, string> = {
   NOTICE_PERIOD: 'your notice deadline',
 }
 
-type SendReminderEmailParams = {
+export type SendReminderEmailParams = {
   to: string
   contractTitle: string
   counterpartyName: string
