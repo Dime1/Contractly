@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { AlertCircle, Clock, RefreshCw, Eye, MoreHorizontal, TrendingUp, FileText, Activity, DollarSign, ChevronRight, Filter } from 'lucide-react';
-import { mockContracts, actionItems, formatCurrency, ContractStatus } from '@/lib/mock-data';
 import { StatusBadge } from '@/components/status-badge';
+import type { DashboardData } from '@/lib/contracts/dashboard-queries';
 
 interface DashboardProps {
+  data: DashboardData;
   onViewContract: (id: string) => void;
   onNavigate: (view: string) => void;
 }
@@ -40,60 +41,64 @@ const urgencyConfig = {
   },
 };
 
-export function Dashboard({ onViewContract, onNavigate }: DashboardProps) {
+export function Dashboard({ data, onViewContract, onNavigate }: DashboardProps) {
   const [snoozed, setSnoozed] = useState<string[]>([]);
 
-  const activeContracts = mockContracts.filter(c => c.status === 'active' || c.status === 'expiring_soon' || c.status === 'renewed' || c.status === 'pending_signature');
-  const inactiveContracts = mockContracts.filter(c => c.status === 'expired' || c.status === 'terminated' || c.status === 'archived');
-  const expiringCount = mockContracts.filter(c => (c.daysUntilExpiry ?? Infinity) <= 30).length;
-  const totalValue = mockContracts.reduce((sum, c) => sum + (c.value ?? 0), 0);
-
-  const visibleItems = actionItems.filter(a => !snoozed.includes(a.id));
+  const visibleItems = data.actionItems.filter(a => !snoozed.includes(a.id));
   const redItems = visibleItems.filter(a => a.urgency === 'red');
   const amberItems = visibleItems.filter(a => a.urgency === 'amber');
   const blueItems = visibleItems.filter(a => a.urgency === 'blue');
   const orderedItems = [...redItems, ...amberItems, ...blueItems];
 
+  const { statusCounts, expiringSoonCount, totalActiveValueKobo } = data;
+
+  function formatKobo(kobo: number): string {
+    const naira = kobo / 100;
+    if (naira >= 1_000_000) return `₦${(naira / 1_000_000).toFixed(1)}M`;
+    if (naira >= 1_000) return `₦${(naira / 1_000).toFixed(0)}k`;
+    return `₦${naira.toLocaleString()}`;
+  }
+
   const stats = [
     {
       label: 'Active Contracts',
-      value: activeContracts.length,
-      sub: `${mockContracts.filter(c => c.status === 'pending_signature').length} pending signature`,
+      value: statusCounts.active,
+      sub: `${statusCounts.pendingSignature} pending signature`,
       icon: FileText,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
-      trend: '+2 this month',
-      trendUp: true,
-    },
-    {
-      label: 'Inactive Contracts',
-      value: inactiveContracts.length,
-      sub: `${mockContracts.filter(c => c.status === 'expired').length} expired`,
-      icon: Activity,
-      iconBg: 'bg-gray-50',
-      iconColor: 'text-gray-500',
-      trend: 'No change',
+      trend: null,
       trendUp: null,
     },
     {
-      label: 'Expiring This Month',
-      value: expiringCount,
-      sub: 'Require attention',
+      label: 'Inactive Contracts',
+      value: statusCounts.inactive,
+      sub: `${statusCounts.draft} drafts`,
+      icon: Activity,
+      iconBg: 'bg-gray-50',
+      iconColor: 'text-gray-500',
+      trend: null,
+      trendUp: null,
+    },
+    {
+      label: 'Expiring Soon',
+      value: expiringSoonCount,
+      sub: 'Within 60 days',
       icon: Clock,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
-      trend: `${redItems.length} critical`,
+      trend: redItems.length > 0 ? `${redItems.length} critical` : null,
       trendUp: false,
     },
     {
       label: 'Total Value Under Mgmt',
-      value: formatCurrency(totalValue),
-      sub: 'Across all active contracts',
+      value: formatKobo(totalActiveValueKobo),
+      sub: 'Across active contracts',
       icon: DollarSign,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
-      trend: '+£85k this quarter',
-      trendUp: true,
+      trend: null,
+      trendUp: null,
     },
   ];
 
@@ -123,7 +128,7 @@ export function Dashboard({ onViewContract, onNavigate }: DashboardProps) {
                 <div className={`w-9 h-9 rounded-lg ${stat.iconBg} flex items-center justify-center`}>
                   <Icon className={`w-4.5 h-4.5 ${stat.iconColor}`} style={{ width: '18px', height: '18px' }} />
                 </div>
-                {stat.trendUp !== null && (
+                {stat.trendUp !== null && stat.trend !== null && (
                   <span className={`flex items-center gap-0.5 ${stat.trendUp ? 'text-emerald-600' : 'text-red-500'}`} style={{ fontSize: '11px', fontWeight: 500 }}>
                     <TrendingUp className="w-3 h-3" style={{ transform: stat.trendUp ? 'none' : 'scaleY(-1)' }} />
                     {stat.trend}
@@ -265,7 +270,7 @@ export function Dashboard({ onViewContract, onNavigate }: DashboardProps) {
           </button>
         </div>
         <div className="divide-y divide-gray-100">
-          {mockContracts.slice(0, 5).map((contract) => (
+          {data.recentContracts.map((contract) => (
             <div
               key={contract.id}
               className="flex items-center gap-4 px-5 py-3 hover:bg-gray-50/50 cursor-pointer transition-colors"
@@ -273,22 +278,31 @@ export function Dashboard({ onViewContract, onNavigate }: DashboardProps) {
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-gray-900 truncate" style={{ fontSize: '13px', fontWeight: 500 }}>{contract.name}</span>
+                  <span className="text-gray-900 truncate" style={{ fontSize: '13px', fontWeight: 500 }}>{contract.title}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-gray-400" style={{ fontSize: '11.5px' }}>{contract.counterparty}</span>
-                  <span className="text-gray-200">·</span>
-                  <span className="text-gray-400" style={{ fontSize: '11.5px' }}>{contract.category}</span>
+                  <span className="text-gray-400" style={{ fontSize: '11.5px' }}>{contract.counterpartyName}</span>
                 </div>
               </div>
               <StatusBadge status={contract.status} size="sm" />
               <div className="text-right flex-shrink-0">
-                <div className="text-gray-700" style={{ fontSize: '12.5px', fontWeight: 500 }}>{formatCurrency(contract.value)}</div>
-                <div className="text-gray-400" style={{ fontSize: '11px' }}>{contract.endDate ? `Ends ${contract.endDate}` : 'Open-ended'}</div>
+                <div className="text-gray-700" style={{ fontSize: '12.5px', fontWeight: 500 }}>
+                  {contract.contractValueKobo !== null ? formatKobo(contract.contractValueKobo) : '—'}
+                </div>
+                <div className="text-gray-400" style={{ fontSize: '11px' }}>
+                  {contract.endDate
+                    ? `Ends ${new Date(contract.endDate).toLocaleDateString('en-NG', { year: 'numeric', month: 'short', day: 'numeric' })}`
+                    : 'Open-ended'}
+                </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-300" />
             </div>
           ))}
+          {data.recentContracts.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <p className="text-gray-400" style={{ fontSize: '13px' }}>No contracts yet. Create your first one.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
