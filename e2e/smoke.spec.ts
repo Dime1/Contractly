@@ -29,8 +29,9 @@ test('smoke: signup → create contract → list → detail → status transitio
   await page.click('button[type="submit"]')
   await page.waitForURL('**/contracts/**')
 
-  // 3. Verify contract appears in list
+  // 3. Verify contract appears in list (Drafts tab — new contracts start as DRAFT)
   await page.goto('/contracts')
+  await page.getByRole('button', { name: 'Drafts' }).click()
   await expect(page.locator('table').getByText(contractTitle)).toBeVisible()
 
   // 4. Navigate back to detail and check Status History tab
