@@ -6,6 +6,7 @@ export type ContractStatus =
   | 'expired'
   | 'terminated'
   | 'renewed'
+  | 'superseded'
   | 'archived';
 
 export type ContractCategory =
@@ -535,6 +536,7 @@ export const statusConfig: Record<ContractStatus, { label: string; bg: string; t
   expired: { label: 'Expired', bg: 'bg-gray-100', text: 'text-gray-500', border: 'border-gray-200' },
   terminated: { label: 'Terminated', bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-200' },
   renewed: { label: 'Renewed', bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
+  superseded: { label: 'Superseded', bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
   archived: { label: 'Archived', bg: 'bg-slate-100', text: 'text-slate-500', border: 'border-slate-200' },
 };
 

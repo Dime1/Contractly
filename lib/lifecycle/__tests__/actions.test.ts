@@ -58,6 +58,14 @@ describe('applyStatusTransition', () => {
     expect(result).toEqual({ error: 'Cannot transition from ARCHIVED to ACTIVE.' })
   })
 
+  it('returns error when terminating without a note', async () => {
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+    jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)
+    jest.mocked(prisma.contract.findFirst).mockResolvedValue({ id: 'ct-1', status: 'ACTIVE' as ContractStatus } as never)
+    const result = await applyStatusTransition('ct-1', 'INACTIVE_TERMINATED')
+    expect(result).toEqual({ error: 'Termination note is required.' })
+  })
+
   it('updates contract status and creates StatusEvent on success', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember)

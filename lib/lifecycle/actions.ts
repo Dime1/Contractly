@@ -32,6 +32,10 @@ export async function applyStatusTransition(
     return { error: `Cannot transition from ${contract.status} to ${toStatus}.` }
   }
 
+  if (toStatus === 'INACTIVE_TERMINATED' && !note?.trim()) {
+    return { error: 'Termination note is required.' }
+  }
+
   try {
     await prisma.$transaction([
       prisma.contract.update({

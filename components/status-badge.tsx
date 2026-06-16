@@ -22,6 +22,7 @@ export function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {
         status === 'draft'             ? 'bg-gray-400' :
         status === 'expired' || status === 'terminated' ? 'bg-red-400' :
         status === 'renewed'           ? 'bg-teal-500' :
+        status === 'superseded'        ? 'bg-slate-400' :
         'bg-slate-400'
       }`} />
       {config.label}

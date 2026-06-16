@@ -74,7 +74,7 @@ function toMockStatus(status: string): MockContractStatus {
     ACTIVE: 'active',
     INACTIVE_EXPIRED: 'expired',
     INACTIVE_TERMINATED: 'terminated',
-    INACTIVE_SUPERSEDED: 'archived',
+    INACTIVE_SUPERSEDED: 'superseded',
     ARCHIVED: 'archived',
   };
   return map[status] ?? 'draft';
