@@ -72,4 +72,38 @@ describe('uploadContractFile', () => {
       expect.any(Object)
     )
   })
+
+  it('throws for workspaceId containing path traversal characters', async () => {
+    await expect(uploadContractFile('../etc', 'ct-1', makeFile())).rejects.toThrow('Invalid storage path segment')
+  })
+
+  it('throws for contractId containing path traversal characters', async () => {
+    await expect(uploadContractFile('ws-1', 'x/../../y', makeFile())).rejects.toThrow('Invalid storage path segment')
+  })
+
+  it('uses application/octet-stream when file.type is empty', async () => {
+    const { __mockUpload, __mockGetPublicUrl } = jest.requireMock('@supabase/supabase-js')
+    __mockUpload().mockResolvedValue({ error: null })
+    __mockGetPublicUrl().mockReturnValue({ data: { publicUrl: 'https://example.com/file' } })
+    const noTypeFile = new File([new Uint8Array(512)], 'contract.bin', { type: '' })
+    await uploadContractFile('ws-1', 'ct-1', noTypeFile)
+    expect(__mockUpload()).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(File),
+      expect.objectContaining({ contentType: 'application/octet-stream' })
+    )
+  })
+
+  it('uses bin extension for files with no extension in name', async () => {
+    const { __mockUpload, __mockGetPublicUrl } = jest.requireMock('@supabase/supabase-js')
+    __mockUpload().mockResolvedValue({ error: null })
+    __mockGetPublicUrl().mockReturnValue({ data: { publicUrl: 'https://example.com/file' } })
+    const noExtFile = new File([new Uint8Array(512)], 'contract', { type: 'application/pdf' })
+    await uploadContractFile('ws-1', 'ct-1', noExtFile)
+    expect(__mockUpload()).toHaveBeenCalledWith(
+      'ws-1/ct-1/contract.bin',
+      expect.any(File),
+      expect.any(Object)
+    )
+  })
 })

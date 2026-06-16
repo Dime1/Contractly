@@ -14,13 +14,17 @@ export async function uploadContractFile(
   contractId: string,
   file: File
 ): Promise<string> {
-  const ext = file.name.split('.').pop() ?? 'bin'
+  if (/[/\\]|\.\./.test(workspaceId) || /[/\\]|\.\./.test(contractId)) {
+    throw new Error('Invalid storage path segment')
+  }
+
+  const ext = file.name.includes('.') ? (file.name.split('.').pop() ?? 'bin') : 'bin'
   const path = `${workspaceId}/${contractId}/contract.${ext}`
 
   const supabase = getStorageClient()
   const { error } = await supabase.storage
     .from(BUCKET)
-    .upload(path, file, { upsert: true, contentType: file.type })
+    .upload(path, file, { upsert: true, contentType: file.type || 'application/octet-stream' })
 
   if (error) throw new Error(`Storage upload failed: ${error.message}`)
 
