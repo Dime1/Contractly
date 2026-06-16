@@ -122,4 +122,45 @@ describe('GET /api/cron/reminders', () => {
     const res = await GET(makeReq())
     expect(await res.json()).toEqual({ ok: true, sent: 0, errors: 1 })
   })
+
+  it('skips contract when owner email is not found', async () => {
+    const { GET } = await import('../route')
+    const { __getMockGetUserById } = jest.requireMock('@supabase/supabase-js')
+    const contract = {
+      id: 'ct-1', title: 'Office Lease', status: 'ACTIVE',
+      endDate: new Date('2026-07-01'), noticePeriodDays: 30,
+      counterparty: { name: 'Acme Corp' },
+      owner: { userId: 'user-1' },
+      reminders: [],
+    }
+    jest.mocked(prisma.contract.findMany).mockResolvedValue([contract] as never)
+    jest.mocked(getRemindersToSend).mockReturnValue(['DAYS_30'])
+    __getMockGetUserById().mockResolvedValue({ data: { user: { email: null } } })
+
+    const res = await GET(makeReq())
+    expect(await res.json()).toEqual({ ok: true, sent: 0, errors: 0 })
+    expect(sendReminderEmail).not.toHaveBeenCalled()
+  })
+
+  it('counts sent but logs error when DB record fails after email send', async () => {
+    const { GET } = await import('../route')
+    const { __getMockGetUserById } = jest.requireMock('@supabase/supabase-js')
+    const contract = {
+      id: 'ct-1', title: 'Office Lease', status: 'ACTIVE',
+      endDate: new Date('2026-07-01'), noticePeriodDays: 30,
+      counterparty: { name: 'Acme Corp' },
+      owner: { userId: 'user-1' },
+      reminders: [],
+    }
+    jest.mocked(prisma.contract.findMany).mockResolvedValue([contract] as never)
+    jest.mocked(getRemindersToSend).mockReturnValue(['DAYS_30'])
+    jest.mocked(getReminderInfo).mockReturnValue({ daysUntilExpiry: 15 } as never)
+    __getMockGetUserById().mockResolvedValue({ data: { user: { email: 'owner@example.com' } } })
+    jest.mocked(sendReminderEmail).mockResolvedValue(undefined)
+    jest.mocked(prisma.reminder.create).mockRejectedValue(new Error('DB error'))
+
+    const res = await GET(makeReq())
+    // Email was sent (sent=1), DB failed but not counted as error
+    expect(await res.json()).toEqual({ ok: true, sent: 1, errors: 0 })
+  })
 })

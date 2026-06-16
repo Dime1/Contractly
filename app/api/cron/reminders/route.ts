@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
     const contractUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/contracts/${contract.id}`
 
     for (const reminderType of toSend) {
+      let emailSent = false
       try {
         await sendReminderEmail({
           to: userData.user.email,
@@ -66,11 +67,19 @@ export async function GET(req: NextRequest) {
           reminderType,
           contractUrl,
         })
-        await prisma.reminder.create({ data: { contractId: contract.id, reminderType } })
+        emailSent = true
         sent++
       } catch (e) {
-        console.error(`[cron/reminders] Failed for contract ${contract.id}, type ${reminderType}:`, e)
+        console.error(`[cron/reminders] Email failed for contract ${contract.id}, type ${reminderType}:`, e)
         errors++
+      }
+
+      if (emailSent) {
+        try {
+          await prisma.reminder.create({ data: { contractId: contract.id, reminderType } })
+        } catch (e) {
+          console.error(`[cron/reminders] DB record failed for contract ${contract.id}, type ${reminderType}:`, e)
+        }
       }
     }
   }
