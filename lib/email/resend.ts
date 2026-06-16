@@ -1,7 +1,13 @@
 import { Resend } from 'resend'
 import type { ReminderType } from '@prisma/client'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+// Instantiated lazily inside sendReminderEmail so that missing RESEND_API_KEY
+// during build-time module evaluation does not throw.
+let _resend: Resend | null = null
+function getResend(): Resend {
+  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY)
+  return _resend
+}
 
 const FROM_ADDRESS = 'Contractly <onboarding@resend.dev>'
 
@@ -43,7 +49,7 @@ export async function sendReminderEmail(params: SendReminderEmailParams): Promis
       ? params.contractUrl
       : '#'
 
-  const { error } = await resend.emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM_ADDRESS,
     to: params.to,
     subject: `Action required: "${params.contractTitle}" expires in ${label}`,
