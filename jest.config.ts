@@ -22,6 +22,7 @@ const config: Config = {
   transform: {
     '^.+\\.(js|jsx|ts|tsx|mjs)$': ['babel-jest', { configFile: './babel.config.js' }],
   },
+  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/e2e/'],
 }
 
 export default createJestConfig(config)
