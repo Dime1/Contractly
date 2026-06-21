@@ -7,7 +7,7 @@ config({ path: '.env.local' })
 
 const prisma = new PrismaClient()
 
-const userId = process.env.SEED_USER_ID
+const userId = process.env.SEED_USER_ID ?? ''
 if (!userId) {
   console.error(
     'Missing SEED_USER_ID.\n' +
