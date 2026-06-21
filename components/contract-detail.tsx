@@ -229,7 +229,7 @@ export function ContractDetail({ contract }: ContractDetailProps) {
                 </a>
               )}
 
-              <form action={uploadAction} encType="multipart/form-data" className="flex flex-col items-center gap-2">
+              <form action={uploadAction} className="flex flex-col items-center gap-2">
                 <input type="hidden" name="contract_id" value={contract.id} />
                 <label
                   htmlFor="detail-file-input"

@@ -17,10 +17,19 @@ export async function applyStatusTransition(
   if (!user) return { error: 'Not authenticated.' }
 
   // TODO: support multi-workspace users by threading workspaceId through session context
-  const member = await prisma.workspaceMember.findFirst({
+  let member = await prisma.workspaceMember.findFirst({
     where: { userId: user.id },
   })
-  if (!member) return { error: 'Workspace not found.' }
+  if (!member) {
+    const workspace = await prisma.workspace.create({
+      data: {
+        name: `${user.email}'s workspace`,
+        members: { create: { userId: user.id, role: 'member' } },
+      },
+      include: { members: true },
+    })
+    member = workspace.members[0]
+  }
 
   const contract = await prisma.contract.findFirst({
     where: { id: contractId, workspaceId: member.workspaceId },

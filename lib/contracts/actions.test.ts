@@ -7,6 +7,7 @@ jest.mock('@/lib/auth/session')
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn() },
+    workspace: { create: jest.fn() },
     counterparty: { create: jest.fn() },
     contract: { create: jest.fn() },
   },
@@ -79,11 +80,24 @@ describe('createContract', () => {
     expect(result).toEqual({ error: 'Not authenticated.' })
   })
 
-  it('returns error when workspace is not found', async () => {
-    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+  it('auto-provisions workspace when member not found, then creates contract', async () => {
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1', email: 'test@example.com' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(null)
-    const result = await createContract(null, makeFormData(validFormData))
-    expect(result).toEqual({ error: 'Workspace not found.' })
+    jest.mocked(prisma.workspace.create).mockResolvedValue({ members: [mockMember] } as never)
+    jest.mocked(prisma.counterparty.create).mockResolvedValue({
+      id: 'cp-1', workspaceId: 'ws-1', name: 'Acme Ltd', role: 'VENDOR' as CounterpartyRole, contactInfo: null,
+    })
+    jest.mocked(prisma.contract.create).mockResolvedValue(mockContract)
+
+    await expect(
+      createContract(null, makeFormData(validFormData))
+    ).rejects.toThrow('REDIRECT:/contracts/ct-1')
+
+    expect(prisma.workspace.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ members: { create: { userId: 'uid-1', role: 'member' } } }),
+      })
+    )
   })
 
   it('creates contract with counterparty and status event then redirects', async () => {

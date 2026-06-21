@@ -14,12 +14,23 @@ export default async function DashboardLayout({
 
   if (!user) redirect('/login')
 
-  const member = await prisma.workspaceMember.findFirst({
+  let member = await prisma.workspaceMember.findFirst({
     where: { userId: user.id },
     include: { workspace: true },
   })
 
-  const workspaceName = member?.workspace.name ?? 'My Workspace'
+  if (!member) {
+    const workspace = await prisma.workspace.create({
+      data: {
+        name: `${user.email}'s workspace`,
+        members: { create: { userId: user.id, role: 'member' } },
+      },
+      include: { members: { include: { workspace: true } } },
+    })
+    member = workspace.members[0]
+  }
+
+  const workspaceName = member.workspace.name
   const workspaceInitial = workspaceName.charAt(0).toUpperCase()
   const userName = user.email?.split('@')[0] ?? 'User'
   const userInitials = userName.slice(0, 2).toUpperCase()
