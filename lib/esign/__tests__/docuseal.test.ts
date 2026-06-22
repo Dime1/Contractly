@@ -1,7 +1,10 @@
 import { uploadPdfTemplate, createSubmission } from '../docuseal'
 
 const mockFetch = jest.fn()
-global.fetch = mockFetch
+const originalFetch = global.fetch
+
+beforeAll(() => { global.fetch = mockFetch })
+afterAll(() => { global.fetch = originalFetch })
 
 beforeEach(() => {
   mockFetch.mockReset()
@@ -44,6 +47,12 @@ describe('createSubmission', () => {
     })
     const result = await createSubmission(42, { email: 'signer@example.com', name: 'Jane Doe' })
     expect(result.submissionId).toBe(99)
+    const callBody = JSON.parse(mockFetch.mock.calls[0][1].body as string) as Record<string, unknown>
+    expect(callBody).toMatchObject({
+      template_id: 42,
+      send_email: true,
+      submitters: [{ email: 'signer@example.com', name: 'Jane Doe', role: 'Signer' }],
+    })
     expect(mockFetch).toHaveBeenCalledWith(
       'https://api.docuseal.com/api/submissions',
       expect.objectContaining({ method: 'POST' })
