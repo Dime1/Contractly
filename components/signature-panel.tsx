@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { sendForSignature } from '@/lib/esign/signature-actions'
 import type { ContractStatus } from '@prisma/client'
 
@@ -19,11 +20,13 @@ export default function SignaturePanel({
   signedFileUrl,
   docusealSubmissionId,
 }: Props) {
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [signerEmail, setSignerEmail] = useState(counterpartyEmail ?? '')
   const [signerName, setSignerName] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [sent, setSent] = useState(contractStatus === 'PENDING_SIGNATURE' && !!docusealSubmissionId)
+
+  const isSent = contractStatus === 'PENDING_SIGNATURE' && !!docusealSubmissionId
 
   if (contractStatus === 'ACTIVE' && signedFileUrl) {
     return (
@@ -46,7 +49,7 @@ export default function SignaturePanel({
     )
   }
 
-  if (sent) {
+  if (isSent) {
     return (
       <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
         <h3 className="text-sm font-semibold text-gray-900">Signature</h3>
@@ -95,11 +98,12 @@ export default function SignaturePanel({
       </div>
 
       <button
-        disabled={isPending || !signerEmail.includes('@') || !signerName.trim()}
+        disabled={isPending || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signerEmail) || !signerName.trim()}
         onClick={() => startTransition(async () => {
+          setError(null)
           const result = await sendForSignature(contractId, signerEmail, signerName)
           if (result?.error) setError(result.error)
-          else setSent(true)
+          else router.refresh()
         })}
         className="w-full text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold rounded-xl px-4 py-2.5"
       >
