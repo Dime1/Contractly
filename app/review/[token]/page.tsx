@@ -22,7 +22,7 @@ export default async function ReviewPage({
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white rounded-xl border border-gray-200 p-8 text-center">
           <p className="text-sm font-semibold text-gray-900 mb-4">Contractly</p>
-          <p className="text-gray-500 text-sm">{messages[validation.reason]}</p>
+          <p className="text-gray-500 text-sm">{messages[validation.reason] ?? 'This review link is not available.'}</p>
         </div>
       </div>
     )
@@ -57,7 +57,7 @@ export default async function ReviewPage({
         <div className="bg-white border border-gray-200 rounded-xl p-6">
           <h1 className="text-xl font-semibold text-gray-900">{contract.title}</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {contract.category.replace(/_/g, ' ')} · {contract.counterparty.name}
+            {contract.category.replace(/_/g, ' ')}{contract.counterparty ? ` · ${contract.counterparty.name}` : ''}
           </p>
         </div>
 
@@ -74,7 +74,7 @@ export default async function ReviewPage({
             </div>
           ) : (
             sections.map((s) => (
-              <div key={s.order} className="bg-white border border-gray-200 rounded-xl p-6">
+              <div key={s.id} className="bg-white border border-gray-200 rounded-xl p-6">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{s.name}</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{s.content}</p>
               </div>

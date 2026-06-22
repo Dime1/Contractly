@@ -33,7 +33,7 @@ export default function ApproveButton({ token }: { token: string }) {
             disabled={isPending}
             onClick={() => startTransition(async () => {
               const result = await approveViaToken(token)
-              if (result?.error) { setError(result.error); setConfirming(false) }
+              if (result?.error) { setError(result.error) }
               else setApproved(true)
             })}
             className="text-sm bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white font-medium rounded-lg px-6 py-2">
