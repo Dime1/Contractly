@@ -1,6 +1,6 @@
 import { createInvitation, validateInvitation, acceptInvitation, getPendingInvitations } from '../invitations'
 import { prisma } from '@/lib/db/client'
-import type { WorkspaceInvitation } from '@prisma/client'
+import type { WorkspaceInvitation, WorkspaceMember } from '@prisma/client'
 
 jest.mock('@/lib/db/client', () => ({
   prisma: {
@@ -73,7 +73,7 @@ describe('validateInvitation', () => {
 
 describe('acceptInvitation', () => {
   it('creates WorkspaceMember and marks invitation accepted', async () => {
-    jest.mocked(prisma.workspaceMember.create).mockResolvedValue({} as never)
+    jest.mocked(prisma.workspaceMember.create).mockResolvedValue({} as unknown as WorkspaceMember)
     jest.mocked(prisma.workspaceInvitation.update).mockResolvedValue({} as unknown as WorkspaceInvitation)
     await acceptInvitation('inv-1', 'ws-1', 'user-99', true)
     expect(prisma.workspaceMember.create).toHaveBeenCalledWith({
