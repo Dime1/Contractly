@@ -98,7 +98,7 @@ describe('revokeReviewToken', () => {
 describe('getContractReviewTokens', () => {
   it('returns tokens for the contract ordered by createdAt desc', async () => {
     const tokens = [mockToken]
-    jest.mocked(prisma.contractReviewToken.findMany).mockResolvedValue(tokens as unknown as never)
+    jest.mocked(prisma.contractReviewToken.findMany).mockResolvedValue(tokens as unknown as ContractReviewToken[])
     const result = await getContractReviewTokens('ct-1')
     expect(prisma.contractReviewToken.findMany).toHaveBeenCalledWith({
       where: { contractId: 'ct-1' },
