@@ -1,5 +1,6 @@
 'use server'
 
+import { createClient } from '@supabase/supabase-js'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import { generateReviewToken, validateReviewToken, useReviewToken, revokeReviewToken } from '@/lib/legal/review-tokens'
@@ -120,12 +121,20 @@ export async function approveViaToken(token: string): Promise<null | ActionError
     })
 
     if (contract) {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
-      await Promise.resolve(sendContractApprovedByExternalEmail({
-        to: contract.owner.userId,
-        contractTitle: contract.title,
-        contractUrl: `${appUrl}/contracts/${contract.id}`,
-      })).catch(console.error)
+      const supabaseAdmin = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!
+      )
+      const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(contract.owner.userId)
+      const ownerEmail = ownerData?.user?.email
+      if (ownerEmail) {
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
+        await Promise.resolve(sendContractApprovedByExternalEmail({
+          to: ownerEmail,
+          contractTitle: contract.title,
+          contractUrl: `${appUrl}/contracts/${contract.id}`,
+        })).catch(console.error)
+      }
     }
 
     return null
