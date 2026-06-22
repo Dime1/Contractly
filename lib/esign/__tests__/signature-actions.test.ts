@@ -1,7 +1,7 @@
 import { sendForSignature } from '../signature-actions'
 import { prisma } from '@/lib/db/client'
 import { createSupabaseServerClient } from '@/lib/auth/session'
-import type { Contract, WorkspaceMember, ContractSection, Counterparty } from '@prisma/client'
+import type { Contract, WorkspaceMember, ContractSection, Counterparty, StatusEvent } from '@prisma/client'
 
 jest.mock('@/lib/db/client', () => ({
   prisma: {
@@ -54,7 +54,7 @@ beforeEach(() => {
   jest.mocked(prisma.contractSection.findMany).mockResolvedValue(mockSections)
   jest.mocked(prisma.counterparty.findUnique).mockResolvedValue(mockCounterparty)
   jest.mocked(prisma.contract.update).mockResolvedValue({} as unknown as Contract)
-  jest.mocked(prisma.statusEvent.create).mockResolvedValue({} as never)
+  jest.mocked(prisma.statusEvent.create).mockResolvedValue({} as unknown as StatusEvent)
   process.env.NEXT_PUBLIC_APP_URL = 'https://app.contractly.test'
 })
 
