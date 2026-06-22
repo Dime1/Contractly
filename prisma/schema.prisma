@@ -145,6 +145,8 @@ model Contract {
   legalApprovalStatus  LegalApprovalStatus    @default(NOT_REQUIRED) @map("legal_approval_status")
   legalApproverId      String?                @map("legal_approver_id")
   legalApprovedAt      DateTime?              @map("legal_approved_at")
+  docusealSubmissionId Int?    @map("docuseal_submission_id")
+  signedFileUrl        String? @map("signed_file_url")
 
   workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   counterparty Counterparty    @relation(fields: [counterpartyId], references: [id])

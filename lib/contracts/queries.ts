@@ -13,6 +13,8 @@ export type ContractDetailData = {
   noticePeriodDays: number
   contractValueKobo: number | null
   fileUrl: string | null
+  docusealSubmissionId: number | null
+  signedFileUrl: string | null
   counterparty: {
     id: string
     name: string
@@ -57,6 +59,8 @@ export async function getContractById(
     noticePeriodDays: contract.noticePeriodDays,
     contractValueKobo: contract.contractValueKobo,
     fileUrl: contract.fileUrl,
+    docusealSubmissionId: contract.docusealSubmissionId,
+    signedFileUrl: contract.signedFileUrl,
     counterparty: {
       id: contract.counterparty.id,
       name: contract.counterparty.name,
