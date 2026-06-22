@@ -16,6 +16,7 @@ model Workspace {
   contracts      Contract[]
   counterparties Counterparty[]
   workflowRules WorkflowRule[]
+  invitations WorkspaceInvitation[]
 
   @@map("workspaces")
 }
@@ -33,6 +34,8 @@ model WorkspaceMember {
   legalReviewQueue  Contract[]              @relation("LegalApprover")
   overrideRequests  LegalOverrideRequest[]  @relation("OverrideRequester")
   overrideReviews   LegalOverrideRequest[]  @relation("OverrideReviewer")
+  reviewTokensCreated ContractReviewToken[] @relation("ReviewTokensCreated")
+  invitationsSent     WorkspaceInvitation[] @relation("InvitationsSent")
 
   @@unique([workspaceId, userId])
   @@index([userId])
@@ -151,6 +154,7 @@ model Contract {
   sections             ContractSection[]
   legalApprover        WorkspaceMember?       @relation("LegalApprover", fields: [legalApproverId], references: [id])
   legalOverrideRequest LegalOverrideRequest?
+  reviewTokens ContractReviewToken[]
 
   @@index([workspaceId])
   @@index([status])
@@ -239,4 +243,41 @@ model LegalOverrideRequest {
 
   @@index([contractId])
   @@map("legal_override_requests")
+}
+
+model ContractReviewToken {
+  id          String    @id @default(cuid())
+  contractId  String    @map("contract_id")
+  token       String    @unique @default(cuid())
+  createdById String    @map("created_by_id")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  usedAt      DateTime? @map("used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  contract  Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  createdBy WorkspaceMember @relation("ReviewTokensCreated", fields: [createdById], references: [id])
+
+  @@index([token])
+  @@index([contractId])
+  @@map("contract_review_tokens")
+}
+
+model WorkspaceInvitation {
+  id              String    @id @default(cuid())
+  workspaceId     String    @map("workspace_id")
+  email           String
+  canApproveLegal Boolean   @default(true) @map("can_approve_legal")
+  token           String    @unique @default(cuid())
+  invitedById     String    @map("invited_by_id")
+  acceptedAt      DateTime? @map("accepted_at")
+  expiresAt       DateTime  @map("expires_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy WorkspaceMember @relation("InvitationsSent", fields: [invitedById], references: [id])
+
+  @@unique([workspaceId, email])
+  @@index([token])
+  @@map("workspace_invitations")
 }
