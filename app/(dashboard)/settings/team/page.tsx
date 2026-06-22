@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { createClient } from '@supabase/supabase-js'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import { getPendingInvitations } from '@/lib/workspace/invitations'
@@ -18,6 +19,18 @@ export default async function TeamSettingsPage() {
 
   const pendingInvitations = await getPendingInvitations(member.workspaceId)
 
+  const supabaseAdmin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
+  const membersWithEmail = await Promise.all(
+    members.map(async (m) => {
+      const { data } = await supabaseAdmin.auth.admin.getUserById(m.userId)
+      return { ...m, email: data?.user?.email ?? m.userId }
+    })
+  )
+
   return (
     <div className="max-w-2xl space-y-8">
       <div>
@@ -28,10 +41,10 @@ export default async function TeamSettingsPage() {
       <div>
         <h2 className="text-sm font-semibold text-gray-700 mb-3">Members</h2>
         <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
-          {members.map(m => (
+          {membersWithEmail.map(m => (
             <div key={m.id} className="flex items-center justify-between px-5 py-4">
               <div>
-                <p className="text-sm text-gray-900 font-mono text-xs">{m.userId}</p>
+                <p className="text-sm text-gray-900">{m.email}</p>
                 <p className="text-xs text-gray-400 mt-0.5 capitalize">
                   {m.role}{m.canApproveLegal ? ' · Legal Approver' : ''}
                 </p>
@@ -41,9 +54,11 @@ export default async function TeamSettingsPage() {
         </div>
       </div>
 
-      {pendingInvitations.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-gray-700 mb-3">Pending Invitations</h2>
+      <div>
+        <h2 className="text-sm font-semibold text-gray-700 mb-3">Pending Invitations</h2>
+        {pendingInvitations.length === 0 ? (
+          <p className="text-xs text-gray-400">No pending invitations.</p>
+        ) : (
           <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
             {pendingInvitations.map(inv => (
               <div key={inv.id} className="flex items-center justify-between px-5 py-4">
@@ -59,12 +74,8 @@ export default async function TeamSettingsPage() {
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {pendingInvitations.length === 0 && (
-        <p className="text-xs text-gray-400">No pending invitations.</p>
-      )}
+        )}
+      </div>
     </div>
   )
 }
