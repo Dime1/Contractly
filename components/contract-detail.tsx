@@ -160,6 +160,16 @@ export function ContractDetail({ contract }: ContractDetailProps) {
                 </div>
               </div>
             </div>
+            <a
+              href={`/api/contracts/${contract.id}/pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 shrink-0 px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+              style={{ fontSize: '13px' }}
+            >
+              <Download className="w-3.5 h-3.5" />
+              PDF
+            </a>
           </div>
         </div>
 
