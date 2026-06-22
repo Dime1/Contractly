@@ -3,6 +3,8 @@ import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import { getContractById } from '@/lib/contracts/queries'
 import { ContractDetail } from '@/components/contract-detail'
+import ExternalReviewPanel from '@/components/external-review-panel'
+import { getContractReviewTokens } from '@/lib/legal/review-tokens'
 
 export default async function ContractDetailPage({
   params,
@@ -23,5 +25,14 @@ export default async function ContractDetailPage({
   const contract = await getContractById(id, member.workspaceId)
   if (!contract) notFound()
 
-  return <ContractDetail contract={contract} />
+  const reviewTokens = await getContractReviewTokens(contract.id)
+
+  return (
+    <div className="space-y-6">
+      <ContractDetail contract={contract} />
+      <div className="max-w-sm">
+        <ExternalReviewPanel contractId={contract.id} existingTokens={reviewTokens} />
+      </div>
+    </div>
+  )
 }
