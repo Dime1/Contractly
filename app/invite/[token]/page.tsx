@@ -28,9 +28,6 @@ export default async function InvitePage({
 
   const { invitation } = validation
   const workspace = await prisma.workspace.findUnique({ where: { id: invitation.workspaceId } })
-  const inviterMember = await prisma.workspaceMember.findUnique({
-    where: { id: invitation.invitedById },
-  })
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
@@ -44,11 +41,6 @@ export default async function InvitePage({
           <p className="text-sm text-gray-500">
             Join <strong>{workspace?.name ?? 'a workspace'}</strong> as a Legal Reviewer.
           </p>
-          {inviterMember && (
-            <p className="text-xs text-gray-400">
-              Invited by a team member
-            </p>
-          )}
         </div>
 
         <AcceptInviteButton token={token} email={invitation.email} />
