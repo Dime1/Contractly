@@ -158,6 +158,7 @@ model Contract {
 
   @@index([workspaceId])
   @@index([status])
+  @@index([workspaceId, legalApprovalStatus])
   @@map("contracts")
 }
 
@@ -241,7 +242,6 @@ model LegalOverrideRequest {
   requestedBy   WorkspaceMember  @relation("OverrideRequester", fields: [requestedById], references: [id])
   reviewedBy    WorkspaceMember? @relation("OverrideReviewer", fields: [reviewedById], references: [id])
 
-  @@index([contractId])
   @@map("legal_override_requests")
 }
 
@@ -258,7 +258,6 @@ model ContractReviewToken {
   contract  Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
   createdBy WorkspaceMember @relation("ReviewTokensCreated", fields: [createdById], references: [id])
 
-  @@index([token])
   @@index([contractId])
   @@map("contract_review_tokens")
 }
@@ -278,6 +277,5 @@ model WorkspaceInvitation {
   invitedBy WorkspaceMember @relation("InvitationsSent", fields: [invitedById], references: [id])
 
   @@unique([workspaceId, email])
-  @@index([token])
   @@map("workspace_invitations")
 }
