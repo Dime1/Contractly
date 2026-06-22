@@ -15,6 +15,7 @@ model Workspace {
   members        WorkspaceMember[]
   contracts      Contract[]
   counterparties Counterparty[]
+  workflowRules WorkflowRule[]
 
   @@map("workspaces")
 }
@@ -24,10 +25,14 @@ model WorkspaceMember {
   workspaceId String     @map("workspace_id")
   userId      String     @map("user_id")
   role        String     @default("member")
+  canApproveLegal Boolean @default(false) @map("can_approve_legal")
   createdAt   DateTime   @default(now()) @map("created_at")
 
   workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   ownedContracts Contract[]
+  legalReviewQueue  Contract[]              @relation("LegalApprover")
+  overrideRequests  LegalOverrideRequest[]  @relation("OverrideRequester")
+  overrideReviews   LegalOverrideRequest[]  @relation("OverrideReviewer")
 
   @@unique([workspaceId, userId])
   @@index([userId])
@@ -83,6 +88,24 @@ enum CounterpartyRole {
   OTHER
 }
 
+enum DraftingStartingPoint {
+  SYSTEM_TEMPLATE
+  USER_TEMPLATE
+  AI_GENERATED
+}
+
+enum LegalApprovalStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+}
+
+enum OverrideStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
 model Counterparty {
   id          String           @id @default(cuid())
   workspaceId String           @map("workspace_id")
@@ -114,12 +137,20 @@ model Contract {
   ownerId           String           @map("owner_id")
   createdAt         DateTime         @default(now()) @map("created_at")
   updatedAt         DateTime         @updatedAt @map("updated_at")
+  startingPoint        DraftingStartingPoint  @default(AI_GENERATED) @map("starting_point")
+  systemTemplateId     String?                @map("system_template_id")
+  legalApprovalStatus  LegalApprovalStatus    @default(NOT_REQUIRED) @map("legal_approval_status")
+  legalApproverId      String?                @map("legal_approver_id")
+  legalApprovedAt      DateTime?              @map("legal_approved_at")
 
   workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   counterparty Counterparty    @relation(fields: [counterpartyId], references: [id])
   owner        WorkspaceMember @relation(fields: [ownerId], references: [id])
   statusEvents StatusEvent[]
   reminders    Reminder[]
+  sections             ContractSection[]
+  legalApprover        WorkspaceMember?       @relation("LegalApprover", fields: [legalApproverId], references: [id])
+  legalOverrideRequest LegalOverrideRequest?
 
   @@index([workspaceId])
   @@index([status])
@@ -153,4 +184,59 @@ model Reminder {
   @@unique([contractId, reminderType])
   @@index([contractId])
   @@map("reminders")
+}
+
+model ContractSection {
+  id         String   @id @default(cuid())
+  contractId String   @map("contract_id")
+  order      Int
+  name       String
+  content    String   @db.Text
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@map("contract_sections")
+}
+
+model SystemTemplate {
+  id       String           @id @default(cuid())
+  name     String
+  category ContractCategory
+  sections Json
+
+  @@unique([category])
+  @@map("system_templates")
+}
+
+model WorkflowRule {
+  id                    String           @id @default(cuid())
+  workspaceId           String           @map("workspace_id")
+  category              ContractCategory
+  requiresLegalApproval Boolean          @default(false) @map("requires_legal_approval")
+
+  workspace             Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, category])
+  @@index([workspaceId])
+  @@map("workflow_rules")
+}
+
+model LegalOverrideRequest {
+  id            String          @id @default(cuid())
+  contractId    String          @unique @map("contract_id")
+  requestedById String          @map("requested_by_id")
+  reason        String          @db.Text
+  status        OverrideStatus  @default(PENDING)
+  reviewedById  String?         @map("reviewed_by_id")
+  reviewedAt    DateTime?       @map("reviewed_at")
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  contract      Contract         @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  requestedBy   WorkspaceMember  @relation("OverrideRequester", fields: [requestedById], references: [id])
+  reviewedBy    WorkspaceMember? @relation("OverrideReviewer", fields: [reviewedById], references: [id])
+
+  @@index([contractId])
+  @@map("legal_override_requests")
 }
