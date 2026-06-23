@@ -22,20 +22,23 @@ model Workspace {
 }
 
 model WorkspaceMember {
-  id          String     @id @default(cuid())
-  workspaceId String     @map("workspace_id")
-  userId      String     @map("user_id")
-  role        String     @default("member")
-  canApproveLegal Boolean @default(false) @map("can_approve_legal")
-  createdAt   DateTime   @default(now()) @map("created_at")
+  id              String            @id @default(cuid())
+  workspaceId     String            @map("workspace_id")
+  userId          String            @map("user_id")
+  role            MemberRole        @default(MEMBER)
+  categoryScope   ContractCategory? @map("category_scope")
+  canApproveLegal Boolean           @default(false) @map("can_approve_legal")
+  createdAt       DateTime          @default(now()) @map("created_at")
 
-  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  ownedContracts Contract[]
-  legalReviewQueue  Contract[]              @relation("LegalApprover")
-  overrideRequests  LegalOverrideRequest[]  @relation("OverrideRequester")
-  overrideReviews   LegalOverrideRequest[]  @relation("OverrideReviewer")
+  workspace           Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ownedContracts      Contract[]
+  legalReviewQueue    Contract[]            @relation("LegalApprover")
+  overrideRequests    LegalOverrideRequest[] @relation("OverrideRequester")
+  overrideReviews     LegalOverrideRequest[] @relation("OverrideReviewer")
   reviewTokensCreated ContractReviewToken[] @relation("ReviewTokensCreated")
   invitationsSent     WorkspaceInvitation[] @relation("InvitationsSent")
+  participantIn       ContractParticipant[] @relation("ParticipantMember")
+  participantsAdded   ContractParticipant[] @relation("ParticipantAddedBy")
 
   @@unique([workspaceId, userId])
   @@index([userId])
@@ -79,6 +82,18 @@ enum ReminderType {
   DAYS_30
   DAYS_7
   NOTICE_PERIOD
+}
+
+enum MemberRole {
+  ADMIN
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+enum ContractAccessLevel {
+  ASSIGNEE
+  VIEWER
 }
 
 enum CounterpartyRole {
@@ -156,7 +171,8 @@ model Contract {
   sections             ContractSection[]
   legalApprover        WorkspaceMember?       @relation("LegalApprover", fields: [legalApproverId], references: [id])
   legalOverrideRequest LegalOverrideRequest?
-  reviewTokens ContractReviewToken[]
+  reviewTokens         ContractReviewToken[]
+  participants         ContractParticipant[]
 
   @@index([workspaceId])
   @@index([status])
@@ -191,6 +207,24 @@ model Reminder {
   @@unique([contractId, reminderType])
   @@index([contractId])
   @@map("reminders")
+}
+
+model ContractParticipant {
+  id          String              @id @default(cuid())
+  contractId  String              @map("contract_id")
+  memberId    String              @map("member_id")
+  accessLevel ContractAccessLevel @map("access_level")
+  addedById   String              @map("added_by_id")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  member   WorkspaceMember @relation("ParticipantMember", fields: [memberId], references: [id], onDelete: Cascade)
+  addedBy  WorkspaceMember @relation("ParticipantAddedBy", fields: [addedById], references: [id])
+
+  @@unique([contractId, memberId])
+  @@index([contractId])
+  @@index([memberId])
+  @@map("contract_participants")
 }
 
 model ContractSection {
@@ -265,15 +299,17 @@ model ContractReviewToken {
 }
 
 model WorkspaceInvitation {
-  id              String    @id @default(cuid())
-  workspaceId     String    @map("workspace_id")
+  id              String            @id @default(cuid())
+  workspaceId     String            @map("workspace_id")
   email           String
-  canApproveLegal Boolean   @default(true) @map("can_approve_legal")
-  token           String    @unique @default(cuid())
-  invitedById     String    @map("invited_by_id")
-  acceptedAt      DateTime? @map("accepted_at")
-  expiresAt       DateTime  @map("expires_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
+  role            MemberRole        @default(MEMBER)
+  categoryScope   ContractCategory? @map("category_scope")
+  canApproveLegal Boolean           @default(true) @map("can_approve_legal")
+  token           String            @unique @default(cuid())
+  invitedById     String            @map("invited_by_id")
+  acceptedAt      DateTime?         @map("accepted_at")
+  expiresAt       DateTime          @map("expires_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
 
   workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   invitedBy WorkspaceMember @relation("InvitationsSent", fields: [invitedById], references: [id])
