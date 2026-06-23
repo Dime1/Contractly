@@ -3,21 +3,26 @@ import { createClient } from '@supabase/supabase-js'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import { getPendingInvitations } from '@/lib/workspace/invitations'
+import { TeamInviteForm } from '@/components/team-invite-form'
+
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN: 'Admin', MANAGER: 'Manager', MEMBER: 'Member', VIEWER: 'Viewer',
+}
 
 export default async function TeamSettingsPage() {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) notFound()
 
-  const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
-  if (!member) notFound()
+  const currentMember = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
+  if (!currentMember) notFound()
 
   const members = await prisma.workspaceMember.findMany({
-    where: { workspaceId: member.workspaceId },
+    where: { workspaceId: currentMember.workspaceId },
     orderBy: { createdAt: 'asc' },
   })
 
-  const pendingInvitations = await getPendingInvitations(member.workspaceId)
+  const pendingInvitations = await getPendingInvitations(currentMember.workspaceId)
 
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -31,11 +36,13 @@ export default async function TeamSettingsPage() {
     })
   )
 
+  const canInvite = currentMember.role === 'ADMIN' || currentMember.role === 'MANAGER'
+
   return (
     <div className="max-w-2xl space-y-8">
       <div>
         <h1 className="text-xl font-semibold text-gray-900 mb-1">Team</h1>
-        <p className="text-sm text-gray-500">Manage workspace members and pending invitations.</p>
+        <p className="text-sm text-gray-500">Manage workspace members and invitations.</p>
       </div>
 
       <div>
@@ -45,10 +52,15 @@ export default async function TeamSettingsPage() {
             <div key={m.id} className="flex items-center justify-between px-5 py-4">
               <div>
                 <p className="text-sm text-gray-900">{m.email}</p>
-                <p className="text-xs text-gray-400 mt-0.5 capitalize">
-                  {m.role}{m.canApproveLegal ? ' · Legal Approver' : ''}
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {ROLE_LABELS[m.role] ?? m.role}
+                  {m.categoryScope ? ` — ${m.categoryScope.replace(/_/g, ' ')}` : ''}
+                  {m.canApproveLegal ? ' · Legal Approver' : ''}
                 </p>
               </div>
+              {m.id === currentMember.id && (
+                <span className="text-xs text-gray-400">You</span>
+              )}
             </div>
           ))}
         </div>
@@ -65,7 +77,9 @@ export default async function TeamSettingsPage() {
                 <div>
                   <p className="text-sm text-gray-900">{inv.email}</p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Expires {new Date(inv.expiresAt).toLocaleDateString('en-NG')}
+                    {ROLE_LABELS[inv.role] ?? inv.role}
+                    {inv.categoryScope ? ` — ${inv.categoryScope.replace(/_/g, ' ')}` : ''}
+                    {' · '}Expires {new Date(inv.expiresAt).toLocaleDateString('en-NG')}
                   </p>
                 </div>
                 <span className="text-xs text-amber-600 bg-amber-50 border border-amber-100 px-2 py-1 rounded-full">
@@ -76,6 +90,15 @@ export default async function TeamSettingsPage() {
           </div>
         )}
       </div>
+
+      {canInvite && (
+        <div className="bg-white border border-gray-200 rounded-xl p-5">
+          <TeamInviteForm
+            actorRole={currentMember.role}
+            actorCategoryScope={currentMember.categoryScope}
+          />
+        </div>
+      )}
     </div>
   )
 }
