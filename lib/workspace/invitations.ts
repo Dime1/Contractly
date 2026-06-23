@@ -39,7 +39,7 @@ export async function acceptInvitation(
   canApproveLegal: boolean
 ): Promise<void> {
   await prisma.workspaceMember.create({
-    data: { workspaceId, userId, canApproveLegal, role: 'member' },
+    data: { workspaceId, userId, canApproveLegal, role: 'MEMBER' },
   })
   await prisma.workspaceInvitation.update({
     where: { id: invitationId },
