@@ -4,6 +4,7 @@ import React from 'react'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import { ContractPdf } from '@/lib/pdf/contract-pdf'
+import { canViewContract } from '@/lib/permissions'
 
 export async function GET(
   _request: Request,
@@ -27,6 +28,15 @@ export async function GET(
     },
   })
   if (!contract) return new NextResponse('Not Found', { status: 404 })
+
+  const participants = await prisma.contractParticipant.findMany({
+    where: { contractId: id },
+    select: { memberId: true, accessLevel: true },
+  })
+
+  if (!canViewContract(member, { ownerId: contract.ownerId, category: contract.category }, participants)) {
+    return new NextResponse('Forbidden', { status: 403 })
+  }
 
   const buffer = await renderToBuffer(
     React.createElement(ContractPdf, {

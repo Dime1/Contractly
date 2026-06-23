@@ -7,6 +7,7 @@ import { getSectionsFromTemplate, saveSections } from '@/lib/contracts/sections'
 import { generateContractSections, improveSection } from '@/lib/ai/generate-contract'
 import { requiresLegalApproval } from '@/lib/workflow/rules'
 import { submitForLegalReview, autoApprove, requestOverride as requestOverrideFn } from '@/lib/legal/approval'
+import { assertCanEdit } from '@/lib/contracts/queries'
 import type { ContractCategory, RenewalType, CounterpartyRole } from '@prisma/client'
 import type { AiQuestionnaire } from '@/lib/ai/generate-contract'
 import type { SectionInput } from '@/lib/contracts/sections'
@@ -182,6 +183,12 @@ export async function generateAiSections(
   if (!contract || contract.workspaceId !== member.workspaceId) return { error: 'Contract not found.' }
 
   try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to edit this contract.' }
+  }
+
+  try {
     const sections = await generateContractSections(questionnaire, contract.category)
     await saveSections(contractId, sections)
     return { sections }
@@ -192,6 +199,13 @@ export async function generateAiSections(
 }
 
 export async function saveDraftSections(contractId: string, formData: FormData): Promise<void> {
+  const { user, member } = await getAuthMember()
+  if (!user || !member) return
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return
+  }
   const raw = formData.get('sections') as string
   const sections: SectionInput[] = JSON.parse(raw)
   await saveSections(contractId, sections)
@@ -203,6 +217,13 @@ export async function improveSectionAction(
   sectionContent: string,
   contractContext: string
 ): Promise<{ error: string } | { content: string }> {
+  const { user, member } = await getAuthMember()
+  if (!user || !member) return { error: 'Not authenticated.' }
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to edit this contract.' }
+  }
   try {
     const improved = await improveSection(sectionName, sectionContent, contractContext)
     return { content: improved }
@@ -220,6 +241,12 @@ export async function submitContractForReview(
   if (!user || !member) return { error: 'Not authenticated.' }
 
   try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to update this contract.' }
+  }
+
+  try {
     await submitForLegalReview(contractId, approverId)
   } catch (e) {
     console.error('[submitContractForReview]', e)
@@ -234,6 +261,12 @@ export async function requestOverrideAction(
 ): Promise<ActionState> {
   const { user, member } = await getAuthMember()
   if (!user || !member) return { error: 'Not authenticated.' }
+
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to update this contract.' }
+  }
 
   try {
     await requestOverrideFn(contractId, member.id, reason)

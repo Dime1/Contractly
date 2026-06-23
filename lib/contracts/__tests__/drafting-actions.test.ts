@@ -38,6 +38,9 @@ jest.mock('@/lib/legal/approval', () => ({
   autoApprove: jest.fn(),
   requestOverride: jest.fn(),
 }))
+jest.mock('@/lib/contracts/queries', () => ({
+  assertCanEdit: jest.fn().mockResolvedValue(undefined),
+}))
 
 const mockMember = { id: 'member-1', workspaceId: 'ws-1', userId: 'user-1', role: 'admin', canApproveLegal: false }
 const mockContract = { id: 'ct-1', title: 'Test', workspaceId: 'ws-1', legalApprovalStatus: 'NOT_REQUIRED' }
