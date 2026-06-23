@@ -10,6 +10,7 @@ import ExternalReviewPanel from '@/components/external-review-panel'
 import SignaturePanel from '@/components/signature-panel'
 import { ParticipantsPanel } from '@/components/participants-panel'
 import { getContractReviewTokens } from '@/lib/legal/review-tokens'
+import DeleteContractButton from '@/components/delete-contract-button'
 
 export default async function ContractDetailPage({
   params,
@@ -35,6 +36,7 @@ export default async function ContractDetailPage({
 
   const canManage = canAddParticipant(member, contract)
   const canEdit = canEditContract(member, contract, contract.participants)
+  const canDelete = member.role === 'ADMIN' || contract.ownerId === member.id
   const reviewTokens = await getContractReviewTokens(contract.id)
 
   const supabaseAdmin = createClient(
@@ -70,14 +72,17 @@ export default async function ContractDetailPage({
 
   return (
     <div className="space-y-6">
-      {canEdit && (
-        <div className="flex justify-end">
-          <Link
-            href={`/contracts/${contract.id}/edit-metadata`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            Edit Details
-          </Link>
+      {(canEdit || canDelete) && (
+        <div className="flex justify-end gap-2">
+          {canEdit && (
+            <Link
+              href={`/contracts/${contract.id}/edit-metadata`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+            >
+              Edit Details
+            </Link>
+          )}
+          {canDelete && <DeleteContractButton contractId={contract.id} />}
         </div>
       )}
       <ContractDetail contract={contract} />

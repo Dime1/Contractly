@@ -160,3 +160,27 @@ export async function updateContractMetadata(
 
   redirect(`/contracts/${contractId}`)
 }
+
+export async function deleteContract(contractId: string): Promise<{ error: string } | null> {
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated.' }
+
+  const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
+  if (!member) return { error: 'Not authenticated.' }
+
+  // Only ADMINs and the contract owner can delete
+  const contract = await prisma.contract.findFirst({
+    where: { id: contractId, workspaceId: member.workspaceId },
+  })
+  if (!contract) return { error: 'Contract not found.' }
+
+  const isOwner = contract.ownerId === member.id
+  const isAdmin = member.role === 'ADMIN'
+  if (!isOwner && !isAdmin) {
+    return { error: 'Only the contract owner or an admin can delete a contract.' }
+  }
+
+  await prisma.contract.delete({ where: { id: contractId } })
+  redirect('/contracts')
+}
