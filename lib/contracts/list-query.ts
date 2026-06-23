@@ -12,11 +12,18 @@ export type ContractListItem = {
   daysUntilExpiry: number | null
 }
 
+export type ContractListFilters = {
+  search?: string        // matches title OR counterparty name (case-insensitive)
+  status?: ContractStatus
+  category?: ContractCategory
+}
+
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 
 export async function getContractListForMember(
   memberId: string,
-  workspaceId: string
+  workspaceId: string,
+  filters?: ContractListFilters
 ): Promise<ContractListItem[]> {
   const member = await prisma.workspaceMember.findFirst({
     where: { id: memberId, workspaceId },
@@ -50,6 +57,27 @@ export async function getContractListForMember(
         { participants: { some: { memberId } } },
       ],
     }
+  }
+
+  const andClauses: Prisma.ContractWhereInput[] = []
+
+  if (filters?.search) {
+    andClauses.push({
+      OR: [
+        { title: { contains: filters.search, mode: 'insensitive' } },
+        { counterparty: { name: { contains: filters.search, mode: 'insensitive' } } },
+      ],
+    })
+  }
+  if (filters?.status) {
+    andClauses.push({ status: filters.status })
+  }
+  if (filters?.category) {
+    andClauses.push({ category: filters.category })
+  }
+
+  if (andClauses.length > 0) {
+    where = { AND: [where, ...andClauses] }
   }
 
   const contracts = await prisma.contract.findMany({

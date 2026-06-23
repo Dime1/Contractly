@@ -29,16 +29,26 @@ function toDisplayStatus(status: ContractStatus, daysUntilExpiry: number | null)
 const CATEGORY_LABELS: Record<ContractCategory, string> = {
   VENDOR_SUPPLIER: 'Vendor / Supplier',
   CLIENT_CUSTOMER: 'Client / Customer',
-  DISTRIBUTION_RESELLER: 'Distribution & Reseller',
-  LOAN_FINANCING: 'Loan & Financing',
+  DISTRIBUTION_RESELLER: 'Distribution / Reseller',
+  LOAN_FINANCING: 'Loan / Financing',
   EMPLOYMENT: 'Employment',
   CONTRACTOR_FREELANCER: 'Contractor / Freelancer',
   NDA: 'NDA',
-  TERMINATION_SETTLEMENT: 'Termination & Settlement',
-  LEASE_TENANCY: 'Lease & Tenancy',
-  PARTNERSHIP_JV: 'Partnership & JV',
-  SHAREHOLDER_GOVERNANCE: 'Shareholder & Governance',
+  TERMINATION_SETTLEMENT: 'Termination / Settlement',
+  LEASE_TENANCY: 'Lease / Tenancy',
+  PARTNERSHIP_JV: 'Partnership / JV',
+  SHAREHOLDER_GOVERNANCE: 'Shareholder / Governance',
   OTHER: 'Other',
+};
+
+const STATUS_LABELS: Record<ContractStatus, string> = {
+  DRAFT: 'Draft',
+  PENDING_SIGNATURE: 'Pending Signature',
+  ACTIVE: 'Active',
+  INACTIVE_EXPIRED: 'Expired',
+  INACTIVE_TERMINATED: 'Terminated',
+  INACTIVE_SUPERSEDED: 'Superseded',
+  ARCHIVED: 'Archived',
 };
 
 function formatKobo(kobo: number | null): string {
@@ -57,6 +67,13 @@ interface ContractRepositoryProps {
   contracts: ContractListItem[];
   onViewContract: (id: string) => void;
   onNewContract?: () => void;
+  // URL-driven initial values + callbacks (optional — omit when used standalone)
+  initialSearch?: string;
+  initialStatus?: string;
+  initialCategory?: string;
+  onSearchChange?: (value: string) => void;
+  onStatusChange?: (value: string) => void;
+  onCategoryChange?: (value: string) => void;
 }
 
 type TabId = 'active' | 'inactive' | 'drafts';
@@ -67,14 +84,62 @@ const ACTIVE_STATUSES: ContractStatus[] = ['ACTIVE', 'PENDING_SIGNATURE'];
 const INACTIVE_STATUSES: ContractStatus[] = ['INACTIVE_EXPIRED', 'INACTIVE_TERMINATED', 'INACTIVE_SUPERSEDED', 'ARCHIVED'];
 const DRAFT_STATUSES: ContractStatus[] = ['DRAFT'];
 
-export function ContractRepository({ contracts, onViewContract, onNewContract }: ContractRepositoryProps) {
+export function ContractRepository({
+  contracts,
+  onViewContract,
+  onNewContract,
+  initialSearch = '',
+  initialStatus = '',
+  initialCategory = '',
+  onSearchChange,
+  onStatusChange,
+  onCategoryChange,
+}: ContractRepositoryProps) {
   const [activeTab, setActiveTab] = useState<TabId>('active');
-  const [search, setSearch] = useState('');
+  // Local typed value for the search input (for immediate feedback before debounce fires)
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const [showFilters, setShowFilters] = useState(false);
-  const [filterStatus, setFilterStatus] = useState<ContractStatus | ''>('');
-  const [filterCategory, setFilterCategory] = useState<ContractCategory | ''>('');
+  const [showFilters, setShowFilters] = useState(initialStatus !== '' || initialCategory !== '');
+  const [filterStatus, setFilterStatus] = useState<ContractStatus | ''>(initialStatus as ContractStatus | '');
+  const [filterCategory, setFilterCategory] = useState<ContractCategory | ''>(initialCategory as ContractCategory | '');
+
+  // When URL-based callbacks are provided, the server re-fetches with the filter
+  // applied, so `contracts` already reflects the search/status/category filter.
+  // Client-side filtering on top of that is still useful for tab-based narrowing
+  // and for local sort — we just skip the redundant field-level re-filter when
+  // the server handled it.
+  const hasUrlCallbacks = Boolean(onSearchChange || onStatusChange || onCategoryChange);
+
+  const handleSearchInputChange = (value: string) => {
+    setSearchInput(value)
+    if (onSearchChange) {
+      onSearchChange(value)
+    }
+  }
+
+  const handleStatusChange = (value: string) => {
+    setFilterStatus(value as ContractStatus | '')
+    if (onStatusChange) {
+      onStatusChange(value)
+    }
+  }
+
+  const handleCategoryChange = (value: string) => {
+    setFilterCategory(value as ContractCategory | '')
+    if (onCategoryChange) {
+      onCategoryChange(value)
+    }
+  }
+
+  const handleClearFilters = () => {
+    setSearchInput('')
+    setFilterStatus('')
+    setFilterCategory('')
+    if (onSearchChange) onSearchChange('')
+    if (onStatusChange) onStatusChange('')
+    if (onCategoryChange) onCategoryChange('')
+  }
 
   const tabContracts = useMemo(() => {
     const set = activeTab === 'active' ? ACTIVE_STATUSES : activeTab === 'inactive' ? INACTIVE_STATUSES : DRAFT_STATUSES;
@@ -84,13 +149,18 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
   const filtered = useMemo(() => {
     return tabContracts
       .filter(c => {
-        const q = search.toLowerCase();
-        const matchSearch = !search ||
-          c.title.toLowerCase().includes(q) ||
-          c.counterpartyName.toLowerCase().includes(q);
-        const matchStatus = !filterStatus || c.status === filterStatus;
-        const matchCategory = !filterCategory || c.category === filterCategory;
-        return matchSearch && matchStatus && matchCategory;
+        // When URL callbacks are active, server already filtered by search/status/category,
+        // so only apply client-side filtering when there are no URL callbacks (standalone usage).
+        if (!hasUrlCallbacks) {
+          const q = searchInput.toLowerCase();
+          const matchSearch = !searchInput ||
+            c.title.toLowerCase().includes(q) ||
+            c.counterpartyName.toLowerCase().includes(q);
+          const matchStatus = !filterStatus || c.status === filterStatus;
+          const matchCategory = !filterCategory || c.category === filterCategory;
+          if (!matchSearch || !matchStatus || !matchCategory) return false;
+        }
+        return true;
       })
       .sort((a, b) => {
         let av: string | number = '';
@@ -103,7 +173,7 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
         const cmp = av < bv ? -1 : av > bv ? 1 : 0;
         return sortDir === 'asc' ? cmp : -cmp;
       });
-  }, [tabContracts, search, sortField, sortDir, filterStatus, filterCategory]);
+  }, [tabContracts, searchInput, sortField, sortDir, filterStatus, filterCategory, hasUrlCallbacks]);
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -190,13 +260,13 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
           <input
             type="text"
             placeholder="Search by name or counterparty..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
+            value={searchInput}
+            onChange={e => handleSearchInputChange(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300"
             style={{ fontSize: '13px' }}
           />
-          {search && (
-            <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2">
+          {searchInput && (
+            <button onClick={() => handleSearchInputChange('')} className="absolute right-2 top-1/2 -translate-y-1/2">
               <X className="w-3.5 h-3.5 text-gray-400" />
             </button>
           )}
@@ -235,29 +305,25 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
             <label className="text-gray-600" style={{ fontSize: '12px', fontWeight: 500 }}>Status</label>
             <select
               value={filterStatus}
-              onChange={e => setFilterStatus(e.target.value as ContractStatus | '')}
+              onChange={e => handleStatusChange(e.target.value)}
               className="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white text-gray-700 outline-none"
               style={{ fontSize: '12.5px' }}
             >
-              <option value="">All</option>
-              <option value="ACTIVE">Active</option>
-              <option value="PENDING_SIGNATURE">Pending Signature</option>
-              <option value="DRAFT">Draft</option>
-              <option value="INACTIVE_EXPIRED">Expired</option>
-              <option value="INACTIVE_TERMINATED">Terminated</option>
-              <option value="INACTIVE_SUPERSEDED">Superseded</option>
-              <option value="ARCHIVED">Archived</option>
+              <option value="">All Statuses</option>
+              {(Object.keys(STATUS_LABELS) as ContractStatus[]).map(s => (
+                <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+              ))}
             </select>
           </div>
           <div className="flex items-center gap-2">
             <label className="text-gray-600" style={{ fontSize: '12px', fontWeight: 500 }}>Category</label>
             <select
               value={filterCategory}
-              onChange={e => setFilterCategory(e.target.value as ContractCategory | '')}
+              onChange={e => handleCategoryChange(e.target.value)}
               className="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white text-gray-700 outline-none"
               style={{ fontSize: '12.5px' }}
             >
-              <option value="">All</option>
+              <option value="">All Categories</option>
               {(Object.keys(CATEGORY_LABELS) as ContractCategory[]).map(c => (
                 <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
               ))}
@@ -265,7 +331,7 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
           </div>
           {(filterStatus || filterCategory) && (
             <button
-              onClick={() => { setFilterStatus(''); setFilterCategory(''); }}
+              onClick={handleClearFilters}
               className="flex items-center gap-1 text-gray-400 hover:text-gray-600 transition-colors"
               style={{ fontSize: '12px' }}
             >
@@ -373,7 +439,7 @@ export function ContractRepository({ contracts, onViewContract, onNewContract }:
                 <td colSpan={7} className="px-4 py-16 text-center">
                   <p className="text-gray-400" style={{ fontSize: '13.5px' }}>No contracts match your search or filters.</p>
                   <button
-                    onClick={() => { setSearch(''); setFilterStatus(''); setFilterCategory(''); }}
+                    onClick={handleClearFilters}
                     className="mt-2 text-indigo-600 hover:underline"
                     style={{ fontSize: '12.5px' }}
                   >
