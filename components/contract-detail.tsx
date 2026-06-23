@@ -343,6 +343,29 @@ export function ContractDetail({ contract }: ContractDetailProps) {
           </div>
         ))}
 
+        <div className="flex items-start justify-between">
+          <span className="text-gray-400" style={{ fontSize: '12px' }}>Legal Approval</span>
+          <div className="text-right">
+            {contract.legalApprovalStatus === 'APPROVED' ? (
+              <>
+                <span className="text-green-600" style={{ fontSize: '12px', fontWeight: 500 }}>Approved</span>
+                {contract.legalApprovedAt && (
+                  <p className="text-gray-400" style={{ fontSize: '11px' }}>
+                    {new Date(contract.legalApprovedAt).toLocaleDateString('en-NG', {
+                      year: 'numeric', month: 'short', day: 'numeric',
+                      timeZone: 'Africa/Lagos',
+                    })}
+                  </p>
+                )}
+              </>
+            ) : contract.legalApprovalStatus === 'PENDING' ? (
+              <span className="text-gray-700" style={{ fontSize: '12px', fontWeight: 500 }}>Pending</span>
+            ) : (
+              <span className="text-gray-700" style={{ fontSize: '12px', fontWeight: 500 }}>Not Required</span>
+            )}
+          </div>
+        </div>
+
         <ContractStatusPanel
           key={contract.id}
           contractId={contract.id}

@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/db/client'
 import { canEditContract } from '@/lib/permissions'
-import type { ContractStatus, ContractCategory, RenewalType, CounterpartyRole, ContractAccessLevel } from '@prisma/client'
+import type { ContractStatus, ContractCategory, RenewalType, CounterpartyRole, ContractAccessLevel, LegalApprovalStatus } from '@prisma/client'
 
 export type ContractParticipantData = {
   id: string
@@ -23,6 +23,8 @@ export type ContractDetailData = {
   fileUrl: string | null
   docusealSubmissionId: number | null
   signedFileUrl: string | null
+  legalApprovalStatus: LegalApprovalStatus
+  legalApprovedAt: string | null
   ownerId: string
   counterparty: {
     id: string
@@ -72,6 +74,8 @@ export async function getContractById(
     fileUrl: contract.fileUrl,
     docusealSubmissionId: contract.docusealSubmissionId,
     signedFileUrl: contract.signedFileUrl,
+    legalApprovalStatus: contract.legalApprovalStatus,
+    legalApprovedAt: contract.legalApprovedAt?.toISOString() ?? null,
     ownerId: contract.ownerId,
     counterparty: {
       id: contract.counterparty.id,
