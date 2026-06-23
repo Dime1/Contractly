@@ -23,7 +23,7 @@ const navItems: NavItem[] = [
   { href: '/drafting',      label: 'AI Drafting',      icon: PenLine },
   { href: '/calendar',      label: 'Renewal Calendar', icon: CalendarDays },
   { href: '/lawyer',        label: 'Lawyer Review',    icon: Scale },
-  { href: '/reports',       label: 'Reports',          icon: BarChart3,     disabled: true, soon: true },
+  { href: '/reports',       label: 'Reports',          icon: BarChart3 },
   { href: '/settings/team', label: 'Team',             icon: Users },
   { href: '/settings',      label: 'Settings',         icon: Settings },
 ];
