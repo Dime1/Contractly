@@ -2,11 +2,20 @@
 
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, List, CalendarDays, Clock, AlertCircle, CheckCircle } from 'lucide-react';
-import { renewalCalendarEvents, ContractStatus } from '@/lib/mock-data';
 
 type ViewMode = 'calendar' | 'agenda';
 
-const eventColors: Partial<Record<ContractStatus | 'notice', { bg: string; text: string; dot: string; border: string }>> = {
+export type CalendarEvent = {
+  id: string
+  contractName: string
+  counterparty: string
+  date: string       // YYYY-MM-DD
+  type: 'active' | 'expiring_soon' | 'renewed' | 'notice'
+  daysLeft: number
+  isNoticeDeadline?: boolean
+}
+
+const eventColors: Partial<Record<'active' | 'expiring_soon' | 'renewed' | 'notice', { bg: string; text: string; dot: string; border: string }>> = {
   active: { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400', border: 'border-blue-200' },
   expiring_soon: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500', border: 'border-amber-200' },
   renewed: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500', border: 'border-emerald-200' },
@@ -24,7 +33,7 @@ function getFirstDayOfMonth(year: number, month: number) {
   return new Date(year, month, 1).getDay();
 }
 
-export function RenewalCalendar() {
+export function RenewalCalendar({ events }: { events: CalendarEvent[] }) {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -48,22 +57,22 @@ export function RenewalCalendar() {
 
   const getEventsForDay = (day: number) => {
     const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    return renewalCalendarEvents.filter(e => e.date === dateStr);
+    return events.filter(e => e.date === dateStr);
   };
 
   const selectedDayEvents = selectedDay ? getEventsForDay(selectedDay) : [];
 
-  const allMonthEvents = renewalCalendarEvents.filter(e => {
+  const allMonthEvents = events.filter(e => {
     const d = new Date(e.date);
     return d.getFullYear() === viewYear && d.getMonth() === viewMonth;
   }).sort((a, b) => a.date.localeCompare(b.date));
 
-  const upcomingEvents = renewalCalendarEvents
+  const upcomingEvents = events
     .filter(e => new Date(e.date) >= new Date())
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 8);
 
-  const getEventColor = (event: typeof renewalCalendarEvents[0]) => {
+  const getEventColor = (event: CalendarEvent) => {
     if (event.isNoticeDeadline) return eventColors.notice!;
     return eventColors[event.type] ?? eventColors.active!;
   };
