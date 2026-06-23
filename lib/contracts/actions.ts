@@ -161,6 +161,79 @@ export async function updateContractMetadata(
   redirect(`/contracts/${contractId}`)
 }
 
+export async function renewContract(contractId: string): Promise<{ error: string } | null> {
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated.' }
+
+  const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
+  if (!member) return { error: 'Not authenticated.' }
+
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to renew this contract.' }
+  }
+
+  const original = await prisma.contract.findFirst({
+    where: { id: contractId, workspaceId: member.workspaceId },
+    include: { counterparty: true },
+  })
+  if (!original) return { error: 'Contract not found.' }
+  if (original.status !== 'ACTIVE') return { error: 'Only active contracts can be renewed.' }
+
+  let newContractId: string
+  try {
+    const newContract = await prisma.contract.create({
+      data: {
+        workspaceId: original.workspaceId,
+        title: `${original.title} (Renewal)`,
+        category: original.category,
+        counterpartyId: original.counterpartyId,
+        renewalType: original.renewalType,
+        effectiveDate: original.endDate ?? new Date(),
+        endDate: null,
+        termLengthMonths: original.termLengthMonths,
+        noticePeriodDays: original.noticePeriodDays,
+        contractValueKobo: original.contractValueKobo,
+        ownerId: original.ownerId,
+        renewedFromId: original.id,
+        startingPoint: original.startingPoint,
+        statusEvents: {
+          create: {
+            toStatus: 'DRAFT',
+            triggeredBy: 'user',
+            triggeredByUserId: user.id,
+            note: `Renewal of contract: ${original.title}`,
+          },
+        },
+      },
+    })
+    newContractId = newContract.id
+
+    await prisma.contract.update({
+      where: { id: original.id },
+      data: { status: 'INACTIVE_SUPERSEDED' },
+    })
+
+    await prisma.statusEvent.create({
+      data: {
+        contractId: original.id,
+        fromStatus: 'ACTIVE',
+        toStatus: 'INACTIVE_SUPERSEDED',
+        triggeredBy: 'user',
+        triggeredByUserId: user.id,
+        note: `Superseded by renewal contract: ${newContract.id}`,
+      },
+    })
+  } catch (e) {
+    console.error('[renewContract]', e)
+    return { error: 'Failed to create renewal contract. Please try again.' }
+  }
+
+  redirect(`/contracts/${newContractId}`)
+}
+
 export async function deleteContract(contractId: string): Promise<{ error: string } | null> {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()

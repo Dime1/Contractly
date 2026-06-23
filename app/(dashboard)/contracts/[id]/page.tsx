@@ -11,6 +11,7 @@ import SignaturePanel from '@/components/signature-panel'
 import { ParticipantsPanel } from '@/components/participants-panel'
 import { getContractReviewTokens } from '@/lib/legal/review-tokens'
 import DeleteContractButton from '@/components/delete-contract-button'
+import RenewContractButton from '@/components/renew-contract-button'
 
 export default async function ContractDetailPage({
   params,
@@ -81,6 +82,9 @@ export default async function ContractDetailPage({
             >
               Edit Details
             </Link>
+          )}
+          {canEdit && contract.status === 'ACTIVE' && (
+            <RenewContractButton contractId={contract.id} />
           )}
           {canDelete && <DeleteContractButton contractId={contract.id} />}
         </div>

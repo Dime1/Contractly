@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useActionState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, Download, RefreshCw, Calendar, User,
@@ -342,6 +343,15 @@ export function ContractDetail({ contract }: ContractDetailProps) {
             <span className="text-gray-700" style={{ fontSize: '12px', fontWeight: 500 }}>{item.value}</span>
           </div>
         ))}
+
+        {contract.renewedFrom && (
+          <div className="flex items-center justify-between py-1">
+            <span className="text-gray-400" style={{ fontSize: '12px' }}>Renewed From</span>
+            <Link href={`/contracts/${contract.renewedFrom.id}`} className="text-indigo-600 text-xs hover:underline truncate max-w-[120px]">
+              {contract.renewedFrom.title}
+            </Link>
+          </div>
+        )}
 
         <div className="flex items-start justify-between">
           <span className="text-gray-400" style={{ fontSize: '12px' }}>Legal Approval</span>

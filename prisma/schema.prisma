@@ -162,6 +162,7 @@ model Contract {
   legalApprovedAt      DateTime?              @map("legal_approved_at")
   docusealSubmissionId Int?    @map("docuseal_submission_id")
   signedFileUrl        String? @map("signed_file_url")
+  renewedFromId        String? @map("renewed_from_id")
 
   workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   counterparty Counterparty    @relation(fields: [counterpartyId], references: [id])
@@ -173,10 +174,13 @@ model Contract {
   legalOverrideRequest LegalOverrideRequest?
   reviewTokens         ContractReviewToken[]
   participants         ContractParticipant[]
+  renewedFrom          Contract?              @relation("ContractRenewal", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewals             Contract[]             @relation("ContractRenewal")
 
   @@index([workspaceId])
   @@index([status])
   @@index([workspaceId, legalApprovalStatus])
+  @@index([renewedFromId])
   @@map("contracts")
 }
 

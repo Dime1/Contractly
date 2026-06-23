@@ -34,6 +34,7 @@ export type ContractDetailData = {
   }
   ownerUserId: string
   participants: ContractParticipantData[]
+  renewedFrom: { id: string; title: string } | null
   statusEvents: Array<{
     id: string
     fromStatus: ContractStatus | null
@@ -56,6 +57,9 @@ export async function getContractById(
       owner: true,
       statusEvents: { orderBy: { createdAt: 'asc' } },
       participants: true,
+      renewedFrom: {
+        select: { id: true, title: true },
+      },
     },
   })
   if (!contract) return null
@@ -84,6 +88,9 @@ export async function getContractById(
       contactInfo: contract.counterparty.contactInfo,
     },
     ownerUserId: contract.owner.userId,
+    renewedFrom: contract.renewedFrom
+      ? { id: contract.renewedFrom.id, title: contract.renewedFrom.title }
+      : null,
     participants: contract.participants.map(p => ({
       id: p.id,
       memberId: p.memberId,
