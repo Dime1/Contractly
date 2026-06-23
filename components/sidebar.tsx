@@ -8,16 +8,24 @@ import {
   Bell, ChevronDown, Zap,
 } from 'lucide-react';
 
-const navItems = [
-  { href: '/dashboard',  label: 'Dashboard',       icon: LayoutDashboard },
-  { href: '/contracts',  label: 'Contracts',        icon: FileText },
-  { href: '/templates',  label: 'Templates',        icon: BookOpen },
-  { href: '/drafting',   label: 'AI Drafting',      icon: PenLine },
-  { href: '/calendar',   label: 'Renewal Calendar', icon: CalendarDays },
-  { href: '/lawyer',     label: 'Lawyer Review',    icon: Scale },
-  { href: '/reports',    label: 'Reports',          icon: BarChart3 },
-  { href: '/team',       label: 'Team',             icon: Users },
-  { href: '/settings',   label: 'Settings',         icon: Settings },
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
+  soon?: boolean;
+}
+
+const navItems: NavItem[] = [
+  { href: '/dashboard',     label: 'Dashboard',       icon: LayoutDashboard },
+  { href: '/contracts',     label: 'Contracts',        icon: FileText },
+  { href: '/templates',     label: 'Templates',        icon: BookOpen,      disabled: true, soon: true },
+  { href: '/drafting',      label: 'AI Drafting',      icon: PenLine },
+  { href: '/calendar',      label: 'Renewal Calendar', icon: CalendarDays },
+  { href: '/lawyer',        label: 'Lawyer Review',    icon: Scale },
+  { href: '/reports',       label: 'Reports',          icon: BarChart3,     disabled: true, soon: true },
+  { href: '/settings/team', label: 'Team',             icon: Users },
+  { href: '/settings',      label: 'Settings',         icon: Settings },
 ];
 
 interface SidebarProps {
@@ -61,6 +69,26 @@ export function Sidebar({ workspaceName, workspaceInitial, userName, userInitial
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
+
+            if (item.disabled) {
+              return (
+                <li key={item.href}>
+                  <span
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left relative opacity-40 cursor-default"
+                    style={{ fontSize: '13.5px' }}
+                  >
+                    <Icon className="w-4 h-4 flex-shrink-0 text-gray-500" />
+                    <span className="flex-1">{item.label}</span>
+                    {item.soon && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-gray-400 leading-none">
+                        Soon
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            }
+
             return (
               <li key={item.href}>
                 <Link
