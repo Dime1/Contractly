@@ -21,7 +21,7 @@ beforeEach(() => {
   )
 })
 
-const mockMember = { id: 'wm-1', workspaceId: 'ws-1', userId: 'uid-1', role: 'member', createdAt: new Date() }
+const mockMember = { id: 'wm-1', workspaceId: 'ws-1', userId: 'uid-1', role: 'MEMBER' as const, categoryScope: null, canApproveLegal: false, createdAt: new Date() }
 const mockContract = { id: 'ct-1', workspaceId: 'ws-1' }
 
 function makeFormData(fileSize = 1024, contractId = 'ct-1'): FormData {

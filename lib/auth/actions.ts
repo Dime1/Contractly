@@ -50,7 +50,7 @@ export async function signUp(
         data: {
           name: `${email}'s workspace`,
           members: {
-            create: { userId: data.user.id, role: 'member' },
+            create: { userId: data.user.id, role: 'MEMBER' },
           },
         },
       })

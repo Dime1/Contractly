@@ -26,7 +26,7 @@ export async function createContract(
     const workspace = await prisma.workspace.create({
       data: {
         name: `${user.email}'s workspace`,
-        members: { create: { userId: user.id, role: 'member' } },
+        members: { create: { userId: user.id, role: 'MEMBER' } },
       },
       include: { members: true },
     })

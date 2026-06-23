@@ -50,7 +50,9 @@ const mockMember = {
   id: 'wm-1',
   workspaceId: 'ws-1',
   userId: 'uid-1',
-  role: 'member',
+  role: 'MEMBER' as const,
+  categoryScope: null,
+  canApproveLegal: false,
   createdAt: new Date(),
 }
 
@@ -95,7 +97,7 @@ describe('createContract', () => {
 
     expect(prisma.workspace.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ members: { create: { userId: 'uid-1', role: 'member' } } }),
+        data: expect.objectContaining({ members: { create: { userId: 'uid-1', role: 'MEMBER' } } }),
       })
     )
   })

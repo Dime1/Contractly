@@ -26,7 +26,7 @@ beforeEach(() => {
   })
 })
 
-const mockMember = { id: 'wm-1', workspaceId: 'ws-1', userId: 'uid-1', role: 'member', createdAt: new Date() }
+const mockMember = { id: 'wm-1', workspaceId: 'ws-1', userId: 'uid-1', role: 'MEMBER' as const, categoryScope: null, canApproveLegal: false, createdAt: new Date() }
 const mockContract = { id: 'ct-1', status: 'DRAFT' as ContractStatus }
 
 describe('applyStatusTransition', () => {
@@ -46,7 +46,7 @@ describe('applyStatusTransition', () => {
 
     expect(prisma.workspace.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ members: { create: { userId: 'uid-1', role: 'member' } } }),
+        data: expect.objectContaining({ members: { create: { userId: 'uid-1', role: 'MEMBER' } } }),
       })
     )
     expect(result).toEqual({ error: 'Contract not found.' })

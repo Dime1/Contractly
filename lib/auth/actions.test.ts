@@ -69,7 +69,7 @@ describe('signUp', () => {
       data: {
         name: "new@b.com's workspace",
         members: {
-          create: { userId: 'uid-1', role: 'member' },
+          create: { userId: 'uid-1', role: 'MEMBER' },
         },
       },
     })
