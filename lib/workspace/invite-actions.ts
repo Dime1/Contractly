@@ -14,6 +14,10 @@ export async function acceptInvitationAction(token: string): Promise<null | { er
   const { invitation } = validation
   if (invitation.email !== user.email) return { error: 'This invitation was sent to a different email address.' }
 
-  await acceptInvitation(invitation.id, invitation.workspaceId, user.id, invitation.canApproveLegal)
+  await acceptInvitation(invitation.id, invitation.workspaceId, user.id, {
+    canApproveLegal: invitation.canApproveLegal,
+    role: invitation.role,
+    categoryScope: invitation.categoryScope,
+  })
   return null
 }

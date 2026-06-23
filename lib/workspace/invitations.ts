@@ -1,20 +1,28 @@
 import { prisma } from '@/lib/db/client'
-import type { WorkspaceInvitation } from '@prisma/client'
+import type { WorkspaceInvitation, MemberRole, ContractCategory } from '@prisma/client'
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+
+export type InviteOptions = {
+  role?: MemberRole
+  categoryScope?: ContractCategory | null
+  canApproveLegal?: boolean
+}
 
 export async function createInvitation(
   workspaceId: string,
   email: string,
   invitedById: string,
-  canApproveLegal = true
+  options: InviteOptions = {}
 ): Promise<WorkspaceInvitation> {
   return prisma.workspaceInvitation.create({
     data: {
       workspaceId,
       email,
       invitedById,
-      canApproveLegal,
+      role: options.role ?? 'MEMBER',
+      categoryScope: options.categoryScope ?? null,
+      canApproveLegal: options.canApproveLegal ?? false,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     },
   })
@@ -32,14 +40,26 @@ export async function validateInvitation(token: string): Promise<InviteValidatio
   return { valid: true, invitation: record }
 }
 
+export type AcceptOptions = {
+  canApproveLegal: boolean
+  role: MemberRole
+  categoryScope: ContractCategory | null
+}
+
 export async function acceptInvitation(
   invitationId: string,
   workspaceId: string,
   userId: string,
-  canApproveLegal: boolean
+  options: AcceptOptions
 ): Promise<void> {
   await prisma.workspaceMember.create({
-    data: { workspaceId, userId, canApproveLegal, role: 'MEMBER' },
+    data: {
+      workspaceId,
+      userId,
+      role: options.role,
+      categoryScope: options.categoryScope,
+      canApproveLegal: options.canApproveLegal,
+    },
   })
   await prisma.workspaceInvitation.update({
     where: { id: invitationId },
