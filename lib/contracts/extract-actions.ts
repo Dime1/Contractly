@@ -5,7 +5,6 @@ import { prisma } from '@/lib/db/client'
 import { generateObject } from 'ai'
 import { anthropic } from '@ai-sdk/anthropic'
 import { z } from 'zod'
-import { PDFParse } from 'pdf-parse'
 
 const extractionSchema = z.object({
   title: z.string().describe('The name/title of the contract'),
@@ -45,22 +44,27 @@ export async function extractContractFromPdf(
   if (file.size > 10 * 1024 * 1024) return { error: 'File must be under 10 MB.' }
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const parser = new PDFParse({ data: buffer })
-    const parsed = await parser.getText()
-    const text = parsed.text.slice(0, 15000) // cap at 15k chars to stay within context limits
-
-    if (!text || text.trim().length < 50) {
-      return { error: 'Could not extract text from this PDF. The file may be scanned or image-based.' }
-    }
+    const buffer = new Uint8Array(await file.arrayBuffer())
 
     const { object } = await generateObject({
       model: anthropic('claude-haiku-4-5-20251001'),
       schema: extractionSchema,
-      prompt: `Extract the key contract metadata from the following contract text. For dates, use YYYY-MM-DD format. For the counterparty, identify the other party (not the party that would be using a contract management tool — i.e. the vendor, client, partner, etc.). If a field cannot be determined from the text, omit it or use a sensible default.
-
-CONTRACT TEXT:
-${text}`,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'file',
+              data: buffer,
+              mediaType: 'application/pdf',
+            },
+            {
+              type: 'text',
+              text: 'Extract the key contract metadata from this PDF. For dates, use YYYY-MM-DD format. For the counterparty, identify the other party (not the business using a contract management tool). If a field cannot be determined from the document, omit it or use a sensible default.',
+            },
+          ],
+        },
+      ],
     })
 
     return { extracted: object, filename: file.name }
