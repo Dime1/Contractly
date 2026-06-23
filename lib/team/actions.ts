@@ -43,7 +43,7 @@ export async function updateMemberRoleAction(
   if (actor.role !== 'ADMIN') return { error: 'Only Admins can change roles.' }
 
   await prisma.workspaceMember.update({
-    where: { id: targetMemberId },
+    where: { id: targetMemberId, workspaceId: actor.workspaceId },
     data: { role, categoryScope },
   })
   return null

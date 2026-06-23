@@ -35,7 +35,7 @@ jest.mock('@/lib/email/external-review-notifications', () => ({
   sendWorkspaceInvitationEmail: jest.fn(),
 }))
 
-const mockMember = { id: 'member-1', workspaceId: 'ws-1', userId: 'user-1', role: 'admin', canApproveLegal: false }
+const mockMember = { id: 'member-1', workspaceId: 'ws-1', userId: 'user-1', role: 'ADMIN', canApproveLegal: false }
 const mockContract = { id: 'ct-1', title: 'NDA Test', workspaceId: 'ws-1', legalApprovalStatus: 'PENDING', ownerId: 'member-1' }
 
 beforeEach(() => {

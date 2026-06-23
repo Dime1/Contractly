@@ -83,7 +83,7 @@ describe('updateMemberRoleAction', () => {
     const result = await updateMemberRoleAction('wm-target', 'MANAGER', 'EMPLOYMENT')
     expect(result).toBeNull()
     expect(prisma.workspaceMember.update).toHaveBeenCalledWith({
-      where: { id: 'wm-target' },
+      where: { id: 'wm-target', workspaceId: 'ws-1' },
       data: { role: 'MANAGER', categoryScope: 'EMPLOYMENT' },
     })
   })

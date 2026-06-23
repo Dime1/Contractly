@@ -72,6 +72,10 @@ export async function inviteLegalMember(
   const { user, member } = await getAuthMember()
   if (!user || !member) return { error: 'Not authenticated.' }
 
+  if (member.role !== 'ADMIN' && member.role !== 'MANAGER') {
+    return { error: 'Only Admins and Managers can invite legal reviewers.' }
+  }
+
   const contract = await prisma.contract.findUnique({ where: { id: contractId } })
   if (!contract || contract.workspaceId !== member.workspaceId) return { error: 'Contract not found.' }
 
