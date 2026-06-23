@@ -1,5 +1,13 @@
 import { prisma } from '@/lib/db/client'
-import type { ContractStatus, ContractCategory, RenewalType, CounterpartyRole } from '@prisma/client'
+import { canEditContract } from '@/lib/permissions'
+import type { ContractStatus, ContractCategory, RenewalType, CounterpartyRole, ContractAccessLevel } from '@prisma/client'
+
+export type ContractParticipantData = {
+  id: string
+  memberId: string
+  accessLevel: ContractAccessLevel
+  addedById: string
+}
 
 export type ContractDetailData = {
   id: string
@@ -15,6 +23,7 @@ export type ContractDetailData = {
   fileUrl: string | null
   docusealSubmissionId: number | null
   signedFileUrl: string | null
+  ownerId: string
   counterparty: {
     id: string
     name: string
@@ -22,6 +31,7 @@ export type ContractDetailData = {
     contactInfo: string | null
   }
   ownerUserId: string
+  participants: ContractParticipantData[]
   statusEvents: Array<{
     id: string
     fromStatus: ContractStatus | null
@@ -43,6 +53,7 @@ export async function getContractById(
       counterparty: true,
       owner: true,
       statusEvents: { orderBy: { createdAt: 'asc' } },
+      participants: true,
     },
   })
   if (!contract) return null
@@ -61,6 +72,7 @@ export async function getContractById(
     fileUrl: contract.fileUrl,
     docusealSubmissionId: contract.docusealSubmissionId,
     signedFileUrl: contract.signedFileUrl,
+    ownerId: contract.ownerId,
     counterparty: {
       id: contract.counterparty.id,
       name: contract.counterparty.name,
@@ -68,6 +80,12 @@ export async function getContractById(
       contactInfo: contract.counterparty.contactInfo,
     },
     ownerUserId: contract.owner.userId,
+    participants: contract.participants.map(p => ({
+      id: p.id,
+      memberId: p.memberId,
+      accessLevel: p.accessLevel,
+      addedById: p.addedById,
+    })),
     statusEvents: contract.statusEvents.map(e => ({
       id: e.id,
       fromStatus: e.fromStatus,
@@ -77,5 +95,28 @@ export async function getContractById(
       note: e.note,
       createdAt: e.createdAt.toISOString(),
     })),
+  }
+}
+
+export async function assertCanEdit(userId: string, contractId: string): Promise<void> {
+  const member = await prisma.workspaceMember.findFirst({
+    where: { userId },
+    select: { id: true, role: true, categoryScope: true, workspaceId: true },
+  })
+  if (!member) throw new Error('Forbidden.')
+
+  const contract = await prisma.contract.findFirst({
+    where: { id: contractId, workspaceId: member.workspaceId },
+    select: { id: true, ownerId: true, category: true },
+  })
+  if (!contract) throw new Error('Not found.')
+
+  const participants = await prisma.contractParticipant.findMany({
+    where: { contractId },
+    select: { memberId: true, accessLevel: true },
+  })
+
+  if (!canEditContract(member, contract, participants)) {
+    throw new Error('Forbidden.')
   }
 }

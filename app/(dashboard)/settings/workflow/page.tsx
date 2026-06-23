@@ -26,7 +26,7 @@ export default async function WorkflowSettingsPage() {
   if (!user) notFound()
 
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
-  if (!member || member.role !== 'admin') return (
+  if (!member || member.role !== 'ADMIN') return (
     <div>
       <h1 className="text-xl font-semibold text-gray-900 mb-4">Workflow Rules</h1>
       <p className="text-sm text-gray-500">Admin access required.</p>

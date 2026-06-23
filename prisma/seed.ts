@@ -32,7 +32,7 @@ async function main() {
   } else {
     const ws = await prisma.workspace.create({ data: { name: 'Contractly Demo' } })
     const m = await prisma.workspaceMember.create({
-      data: { workspaceId: ws.id, userId, role: 'admin' },
+      data: { workspaceId: ws.id, userId, role: 'ADMIN' },
     })
     workspaceId = ws.id
     memberId = m.id
