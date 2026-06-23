@@ -90,6 +90,18 @@ export async function removeParticipantAction(participantId: string): Promise<Ac
   const actor = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
   if (!actor) return { error: 'Not authenticated.' }
 
+  const participant = await prisma.contractParticipant.findFirst({
+    where: { id: participantId },
+    include: { contract: { select: { id: true, ownerId: true, category: true, workspaceId: true } } },
+  })
+  if (!participant || participant.contract.workspaceId !== actor.workspaceId) {
+    return { error: 'Participant not found.' }
+  }
+
+  if (!canAddParticipant(actor, participant.contract)) {
+    return { error: 'You do not have permission to remove participants from this contract.' }
+  }
+
   await prisma.contractParticipant.delete({ where: { id: participantId } })
   return null
 }

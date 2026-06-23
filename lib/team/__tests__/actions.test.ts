@@ -7,7 +7,7 @@ jest.mock('@/lib/auth/session')
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn(), update: jest.fn() },
-    contractParticipant: { create: jest.fn(), delete: jest.fn() },
+    contractParticipant: { create: jest.fn(), delete: jest.fn(), findFirst: jest.fn() },
     contract: { findFirst: jest.fn() },
   },
 }))
@@ -120,6 +120,10 @@ describe('removeParticipantAction', () => {
   it('removes participant when authorized', async () => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-admin' } } })
     jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(adminMember as never)
+    jest.mocked(prisma.contractParticipant.findFirst).mockResolvedValue({
+      id: 'part-1',
+      contract: { id: 'ct-1', ownerId: 'wm-admin', category: 'EMPLOYMENT', workspaceId: 'ws-1' },
+    } as never)
     jest.mocked(prisma.contractParticipant.delete).mockResolvedValue({} as never)
     const result = await removeParticipantAction('part-1')
     expect(result).toBeNull()
