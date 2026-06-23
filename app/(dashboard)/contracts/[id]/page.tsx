@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import { getContractById } from '@/lib/contracts/queries'
-import { canViewContract, canAddParticipant } from '@/lib/permissions'
+import { canViewContract, canAddParticipant, canEditContract } from '@/lib/permissions'
 import { ContractDetail } from '@/components/contract-detail'
 import ExternalReviewPanel from '@/components/external-review-panel'
 import SignaturePanel from '@/components/signature-panel'
@@ -33,6 +34,7 @@ export default async function ContractDetailPage({
   }
 
   const canManage = canAddParticipant(member, contract)
+  const canEdit = canEditContract(member, contract, contract.participants)
   const reviewTokens = await getContractReviewTokens(contract.id)
 
   const supabaseAdmin = createClient(
@@ -68,6 +70,16 @@ export default async function ContractDetailPage({
 
   return (
     <div className="space-y-6">
+      {canEdit && (
+        <div className="flex justify-end">
+          <Link
+            href={`/contracts/${contract.id}/edit-metadata`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+          >
+            Edit Details
+          </Link>
+        </div>
+      )}
       <ContractDetail contract={contract} />
       <div className="max-w-sm space-y-4">
         <ExternalReviewPanel contractId={contract.id} existingTokens={reviewTokens} />

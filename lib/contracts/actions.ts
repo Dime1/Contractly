@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
 import type { ContractCategory, RenewalType, CounterpartyRole } from '@prisma/client'
 import { uploadContractFile } from '@/lib/storage/contract-files'
+import { assertCanEdit } from '@/lib/contracts/queries'
 
 type ActionState = { error: string } | null
 
@@ -99,6 +100,63 @@ export async function createContract(
     console.error('[createContract]', e)
     return { error: 'Failed to create contract. Please try again.' }
   }
+
+  redirect(`/contracts/${contractId}`)
+}
+
+export async function updateContractMetadata(
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated.' }
+
+  const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
+  if (!member) return { error: 'Not authenticated.' }
+
+  const contractId = formData.get('contractId') as string
+  if (!contractId) return { error: 'Missing contract ID.' }
+
+  // Permission check
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to edit this contract.' }
+  }
+
+  // Verify workspace ownership
+  const contract = await prisma.contract.findFirst({
+    where: { id: contractId, workspaceId: member.workspaceId },
+  })
+  if (!contract) return { error: 'Contract not found.' }
+
+  const title = formData.get('title') as string
+  const effectiveDateStr = formData.get('effective_date') as string
+  const endDateStr = formData.get('end_date') as string
+  const termLengthStr = formData.get('term_length_months') as string
+  const renewalType = formData.get('renewal_type') as RenewalType
+  const noticePeriodStr = formData.get('notice_period_days') as string
+  const contractValueStr = formData.get('contract_value') as string
+
+  if (!title || !effectiveDateStr || !renewalType) {
+    return { error: 'Title, effective date, and renewal type are required.' }
+  }
+
+  await prisma.contract.update({
+    where: { id: contractId },
+    data: {
+      title,
+      effectiveDate: new Date(effectiveDateStr),
+      endDate: endDateStr ? new Date(endDateStr) : null,
+      termLengthMonths: termLengthStr ? parseInt(termLengthStr, 10) : null,
+      renewalType,
+      noticePeriodDays: noticePeriodStr ? parseInt(noticePeriodStr, 10) : 30,
+      contractValueKobo: contractValueStr
+        ? Math.round(parseFloat(contractValueStr) * 100)
+        : null,
+    },
+  })
 
   redirect(`/contracts/${contractId}`)
 }
