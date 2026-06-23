@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
+import { assertCanEdit } from '@/lib/contracts/queries'
 import { uploadContractFile } from '@/lib/storage/contract-files'
 
 type ActionState = { error: string } | null
@@ -29,6 +30,12 @@ export async function attachContractFile(
 
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
   if (!member) return { error: 'Workspace not found.' }
+
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to update this contract.' }
+  }
 
   const contract = await prisma.contract.findFirst({
     where: { id: contractId, workspaceId: member.workspaceId },

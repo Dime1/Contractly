@@ -4,6 +4,7 @@ import React from 'react'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
+import { assertCanEdit } from '@/lib/contracts/queries'
 import { uploadPdfTemplate, createSubmission } from '@/lib/esign/docuseal'
 import { ContractPdf } from '@/lib/pdf/contract-pdf'
 import { canTransition } from '@/lib/lifecycle/state-machine'
@@ -21,6 +22,12 @@ export async function sendForSignature(
 
   const member = await prisma.workspaceMember.findFirst({ where: { userId: user.id } })
   if (!member) return { error: 'Not authenticated.' }
+
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to update this contract.' }
+  }
 
   const contract = await prisma.contract.findUnique({ where: { id: contractId } })
   if (!contract || contract.workspaceId !== member.workspaceId) {

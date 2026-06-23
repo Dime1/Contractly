@@ -4,6 +4,9 @@ import { prisma } from '@/lib/db/client'
 import type { ContractStatus } from '@prisma/client'
 
 jest.mock('@/lib/auth/session')
+jest.mock('@/lib/contracts/queries', () => ({
+  assertCanEdit: jest.fn().mockResolvedValue(undefined),
+}))
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn() },
@@ -126,5 +129,14 @@ describe('applyStatusTransition', () => {
 
     const result = await applyStatusTransition('ct-1', 'ACTIVE')
     expect(result).toEqual({ error: 'Failed to update contract status. Please try again.' })
+  })
+
+  it('returns error when user cannot edit contract', async () => {
+    const { assertCanEdit } = await import('@/lib/contracts/queries')
+    jest.mocked(assertCanEdit).mockRejectedValueOnce(new Error('Forbidden.'))
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+    jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember as never)
+    const result = await applyStatusTransition('ct-1', 'ACTIVE')
+    expect(result).toEqual({ error: 'You do not have permission to update this contract.' })
   })
 })

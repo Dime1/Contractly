@@ -4,6 +4,9 @@ import { prisma } from '@/lib/db/client'
 import { uploadContractFile } from '@/lib/storage/contract-files'
 
 jest.mock('@/lib/auth/session')
+jest.mock('@/lib/contracts/queries', () => ({
+  assertCanEdit: jest.fn().mockResolvedValue(undefined),
+}))
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn() },
@@ -116,5 +119,14 @@ describe('attachContractFile', () => {
     expect(prisma.contract.findFirst).toHaveBeenCalledWith({
       where: { id: 'ct-1', workspaceId: 'ws-1' },
     })
+  })
+
+  it('returns error when user cannot edit contract', async () => {
+    const { assertCanEdit } = await import('@/lib/contracts/queries')
+    jest.mocked(assertCanEdit).mockRejectedValueOnce(new Error('Forbidden.'))
+    mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } })
+    jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(mockMember as never)
+    const result = await attachContractFile(null, makeFormData())
+    expect(result).toEqual({ error: 'You do not have permission to update this contract.' })
   })
 })

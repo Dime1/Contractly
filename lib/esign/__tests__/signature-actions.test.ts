@@ -3,6 +3,9 @@ import { prisma } from '@/lib/db/client'
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import type { Contract, WorkspaceMember, ContractSection, Counterparty, StatusEvent } from '@prisma/client'
 
+jest.mock('@/lib/contracts/queries', () => ({
+  assertCanEdit: jest.fn().mockResolvedValue(undefined),
+}))
 jest.mock('@/lib/db/client', () => ({
   prisma: {
     workspaceMember: { findFirst: jest.fn() },
@@ -98,5 +101,15 @@ describe('sendForSignature', () => {
       })
     )
     expect(result).toBeNull()
+  })
+
+  it('returns error when user cannot edit contract', async () => {
+    const { assertCanEdit } = await import('@/lib/contracts/queries')
+    jest.mocked(assertCanEdit).mockRejectedValueOnce(new Error('Forbidden.'))
+    jest.mocked(prisma.workspaceMember.findFirst).mockResolvedValue(
+      { id: 'wm-1', workspaceId: 'ws-1', userId: 'uid-1' } as never
+    )
+    const result = await sendForSignature('ct-1', 'signer@example.com', 'Signer Name')
+    expect(result).toEqual({ error: 'You do not have permission to update this contract.' })
   })
 })

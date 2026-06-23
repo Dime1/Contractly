@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from '@/lib/auth/session'
 import { prisma } from '@/lib/db/client'
+import { assertCanEdit } from '@/lib/contracts/queries'
 import { canTransition } from '@/lib/lifecycle/state-machine'
 import type { ContractStatus } from '@prisma/client'
 
@@ -29,6 +30,12 @@ export async function applyStatusTransition(
       include: { members: true },
     })
     member = workspace.members[0]
+  }
+
+  try {
+    await assertCanEdit(user.id, contractId)
+  } catch {
+    return { error: 'You do not have permission to update this contract.' }
   }
 
   const contract = await prisma.contract.findFirst({
