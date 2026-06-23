@@ -40,11 +40,24 @@ export function ContractRepositoryClient({ contracts, initialSearch, initialStat
     updateParam('category', value)
   }, [updateParam])
 
+  const handleExport = useCallback(() => {
+    const params = new URLSearchParams()
+    const q = searchParams.get('q')
+    const status = searchParams.get('status')
+    const category = searchParams.get('category')
+    if (q) params.set('q', q)
+    if (status) params.set('status', status)
+    if (category) params.set('category', category)
+    const url = `/api/contracts/export${params.size > 0 ? '?' + params.toString() : ''}`
+    window.location.href = url
+  }, [searchParams])
+
   return (
     <ContractRepository
       contracts={contracts}
       onViewContract={(id) => router.push(`/contracts/${id}`)}
       onNewContract={() => router.push('/contracts/new')}
+      onExport={handleExport}
       initialSearch={initialSearch}
       initialStatus={initialStatus}
       initialCategory={initialCategory}

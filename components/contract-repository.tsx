@@ -67,6 +67,7 @@ interface ContractRepositoryProps {
   contracts: ContractListItem[];
   onViewContract: (id: string) => void;
   onNewContract?: () => void;
+  onExport?: () => void;
   // URL-driven initial values + callbacks (optional — omit when used standalone)
   initialSearch?: string;
   initialStatus?: string;
@@ -88,6 +89,7 @@ export function ContractRepository({
   contracts,
   onViewContract,
   onNewContract,
+  onExport,
   initialSearch = '',
   initialStatus = '',
   initialCategory = '',
@@ -290,11 +292,12 @@ export function ContractRepository({
         <span className="text-gray-400" style={{ fontSize: '12.5px' }}>{filtered.length} contracts</span>
 
         <button
+          onClick={onExport}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
           style={{ fontSize: '13px' }}
         >
           <Download className="w-3.5 h-3.5" />
-          Export
+          Export CSV
         </button>
       </div>
 
