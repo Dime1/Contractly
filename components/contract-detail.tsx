@@ -322,8 +322,11 @@ export function ContractDetail({ contract }: ContractDetailProps) {
           )}
 
           {activeTab === 'signatures' && (
-            <div className="bg-white rounded-xl border border-gray-200 p-8 flex flex-col items-center justify-center gap-2">
-              <p className="text-gray-500" style={{ fontSize: '13.5px' }}>E-signature integration coming in a later milestone.</p>
+            <div className="bg-white rounded-xl border border-gray-200 p-8 flex flex-col items-center justify-center gap-3 text-center">
+              <p className="text-gray-700 text-sm font-medium">Signature controls are in the sidebar panel</p>
+              <p className="text-gray-400 text-xs max-w-xs">
+                Use the Signature panel on the right to send this contract for e-signature, check awaiting status, or download the signed document.
+              </p>
             </div>
           )}
         </div>
@@ -352,6 +355,17 @@ export function ContractDetail({ contract }: ContractDetailProps) {
             </Link>
           </div>
         )}
+
+        <div className="flex items-center justify-between py-1">
+          <span className="text-gray-400" style={{ fontSize: '12px' }}>Counterparty</span>
+          <Link
+            href={`/counterparties/${contract.counterparty.id}`}
+            className="text-indigo-600 hover:underline truncate max-w-[120px]"
+            style={{ fontSize: '12px' }}
+          >
+            {contract.counterparty.name}
+          </Link>
+        </div>
 
         <div className="flex items-start justify-between">
           <span className="text-gray-400" style={{ fontSize: '12px' }}>Legal Approval</span>
