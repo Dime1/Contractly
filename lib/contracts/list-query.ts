@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db/client'
-import type { ContractStatus, ContractCategory } from '@prisma/client'
+import type { ContractStatus, ContractCategory, Prisma } from '@prisma/client'
 
 export type ContractListItem = {
   id: string
@@ -14,9 +14,50 @@ export type ContractListItem = {
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 
-export async function getContractList(workspaceId: string): Promise<ContractListItem[]> {
+export async function getContractListForMember(
+  memberId: string,
+  workspaceId: string
+): Promise<ContractListItem[]> {
+  const member = await prisma.workspaceMember.findFirst({
+    where: { id: memberId, workspaceId },
+    select: { role: true, categoryScope: true },
+  })
+  if (!member) return []
+
+  let where: Prisma.ContractWhereInput
+
+  if (member.role === 'ADMIN') {
+    where = { workspaceId }
+  } else if (member.role === 'MANAGER' && member.categoryScope) {
+    where = {
+      workspaceId,
+      OR: [
+        { category: member.categoryScope },
+        { ownerId: memberId },
+        { participants: { some: { memberId } } },
+      ],
+    }
+  } else if (member.role === 'VIEWER' && member.categoryScope) {
+    where = {
+      workspaceId,
+      OR: [
+        { category: member.categoryScope },
+        { participants: { some: { memberId } } },
+      ],
+    }
+  } else {
+    // MEMBER, or MANAGER/VIEWER without categoryScope (degenerate case)
+    where = {
+      workspaceId,
+      OR: [
+        { ownerId: memberId },
+        { participants: { some: { memberId } } },
+      ],
+    }
+  }
+
   const contracts = await prisma.contract.findMany({
-    where: { workspaceId },
+    where,
     include: { counterparty: { select: { name: true } } },
     orderBy: { createdAt: 'desc' },
   })
