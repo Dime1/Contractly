@@ -28,25 +28,21 @@ export async function getContractListForMember(
 
   if (member.role === 'ADMIN') {
     where = { workspaceId }
-  } else if (member.role === 'MANAGER' && member.categoryScope) {
-    where = {
-      workspaceId,
-      OR: [
-        { category: member.categoryScope },
-        { ownerId: memberId },
-        { participants: { some: { memberId } } },
-      ],
-    }
-  } else if (member.role === 'VIEWER' && member.categoryScope) {
-    where = {
-      workspaceId,
-      OR: [
-        { category: member.categoryScope },
-        { participants: { some: { memberId } } },
-      ],
-    }
+  } else if (member.role === 'MANAGER') {
+    const orClauses: Prisma.ContractWhereInput[] = [
+      { ownerId: memberId },
+      { participants: { some: { memberId } } },
+    ]
+    if (member.categoryScope) orClauses.unshift({ category: member.categoryScope })
+    where = { workspaceId, OR: orClauses }
+  } else if (member.role === 'VIEWER') {
+    const orClauses: Prisma.ContractWhereInput[] = [
+      { participants: { some: { memberId } } },
+    ]
+    if (member.categoryScope) orClauses.unshift({ category: member.categoryScope })
+    where = { workspaceId, OR: orClauses }
   } else {
-    // MEMBER, or MANAGER/VIEWER without categoryScope (degenerate case)
+    // MEMBER
     where = {
       workspaceId,
       OR: [
